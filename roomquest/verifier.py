@@ -190,6 +190,8 @@ def check_level_schema(level: Any, index: int, report: Report) -> bool:
     hints = level["hints"]
     if not 1 <= len(hints) <= 3 or not all(isinstance(h, str) and h.strip() for h in hints):
         report.add("SCHEMA_ERROR", "分層提示需要 1–3 則非空白文字。", step=index)
+    if "hint_image" in level and not (isinstance(level["hint_image"], str) and level["hint_image"].strip()):
+        report.add("SCHEMA_ERROR", "hint_image 必須是照片的相對路徑。", step=index)
     if not level["references"]:
         report.add("SCHEMA_ERROR", "references 至少要有一個物品。", step=index)
         return False

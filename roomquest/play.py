@@ -3,7 +3,12 @@
 設計原則：
 - 答案只存在伺服器端的 game dict，view() 回傳給介面的資料不含答案。
 - 遊玩過程不呼叫 AI；只做 Python 比對與狀態更新。
-- 每個動作寫一行 JSONL 紀錄，之後當作報告的遊玩數據。
+- 每個動作寫一行 JSONL 紀錄（含遊玩模式），之後當作報告的遊玩數據。
+
+兩種模式：
+- onsite（現場）：玩家在教室裡觀察，畫面只有線索。
+- remote（遠端示範）：玩家不在現場，畫面多一組教室照片代替現場觀察。
+兩種模式的最後一層提示，都是目標物品的局部照片（game.json 的 hint_image）。
 """
 
 from __future__ import annotations
@@ -18,9 +23,11 @@ from typing import Any
 from .normalize import answers_match
 from .verifier import load_json, verify
 
+MODES = ("onsite", "remote")
+
 
 class GameNotApproved(Exception):
-    """game.json 未通過驗證，玩家端拒絕載入。"""
+    """game.json 未通過驗證，或缺少引用的照片，玩家端拒絕載入。"""
 
 
 def load_approved_game(scene_path: str | Path, game_path: str | Path) -> dict[str, Any]:
@@ -28,15 +35,45 @@ def load_approved_game(scene_path: str | Path, game_path: str | Path) -> dict[st
     report = verify(scene, game)
     if not report.passed:
         raise GameNotApproved(report.to_text())
+    base = Path(game_path).resolve().parent
+    images: dict[int, str] = {}
+    for level in game["levels"]:
+        if level.get("hint_image"):
+            path = base / level["hint_image"]
+            if not path.is_file():
+                raise GameNotApproved(f"第 {level['step']} 關的提示照片不存在：{path}")
+            images[level["step"]] = str(path)
+    game["_hint_images"] = images  # 絕對路徑，只在伺服器端使用
     return game
 
 
-def new_state() -> dict[str, Any]:
+def load_scene_photos(scene_path: str | Path) -> list[tuple[str, str]]:
+    """遠端示範模式用的教室照片：[(絕對路徑, 說明)]。"""
+    scene = load_json(scene_path)
+    base = Path(scene_path).resolve().parent
+    photos = []
+    for item in scene.get("photos", []):
+        path = base / item["file"]
+        if not path.is_file():
+            raise GameNotApproved(f"場景照片不存在：{path}")
+        photos.append((str(path), item.get("caption", "")))
+    return photos
+
+
+def total_hints(game: dict[str, Any], index: int) -> int:
+    level = game["levels"][index]
+    return len(level["hints"]) + (1 if level["step"] in game.get("_hint_images", {}) else 0)
+
+
+def new_state(mode: str = "onsite") -> dict[str, Any]:
+    if mode not in MODES:
+        raise ValueError(f"mode 必須是 {MODES}")
     return {
         "session": uuid.uuid4().hex[:8],
+        "mode": mode,
         "phase": "level",          # level → final → done
         "index": 0,                # 目前第幾關（從 0 開始）
-        "hints": 0,                # 本關已打開幾則提示
+        "hints": 0,                # 本關已打開幾層提示（含照片提示）
         "attempts": 0,             # 本關已作答次數
         "hint_total": 0,
         "wrong_total": 0,
@@ -51,18 +88,24 @@ def view(game: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     levels = game["levels"]
     total = len(levels)
     base = {"title": game["title"], "story": game.get("story", ""), "phase": state["phase"],
-            "collected": list(state["collected"]), "total": total}
+            "mode": state["mode"], "collected": list(state["collected"]), "total": total,
+            "hint_image": None}
     if state["phase"] == "level":
         level = levels[state["index"]]
-        return {**base, "step": level["step"], "progress": state["index"] / (total + 1),
-                "clue": level["clue"], "hints": level["hints"][: state["hints"]],
-                "hints_left": len(level["hints"]) - state["hints"]}
+        text_hints = level["hints"]
+        shown_image = state["hints"] > len(text_hints)
+        return {**base, "step": level["step"], "clue": level["clue"],
+                "hints": text_hints[: state["hints"]],
+                "hint_image": game["_hint_images"].get(level["step"]) if shown_image else None,
+                "hints_left": total_hints(game, state["index"]) - state["hints"],
+                "next_hint_is_image": state["hints"] == len(text_hints)
+                                      and level["step"] in game.get("_hint_images", {})}
     if state["phase"] == "final":
-        return {**base, "step": None, "progress": total / (total + 1),
+        return {**base, "step": None,
                 "clue": "所有關卡都完成了！把取得的數字依序組合，輸入最終密碼。",
-                "hints": [], "hints_left": 0}
+                "hints": [], "hints_left": 0, "next_hint_is_image": False}
     elapsed = int((state["finished"] or time.time()) - state["started"])
-    return {**base, "step": None, "progress": 1.0, "clue": "", "hints": [], "hints_left": 0,
+    return {**base, "step": None, "clue": "", "hints": [], "hints_left": 0, "next_hint_is_image": False,
             "elapsed": elapsed, "hint_total": state["hint_total"], "wrong_total": state["wrong_total"]}
 
 
@@ -75,7 +118,7 @@ class PlayLogger:
             return
         self.log_dir.mkdir(parents=True, exist_ok=True)
         record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "game_id": game["game_id"],
-                  "session": state["session"], "event": event,
+                  "session": state["session"], "mode": state["mode"], "event": event,
                   "elapsed_s": round(time.time() - state["started"], 1), **data}
         path = self.log_dir / f"{game['game_id']}.jsonl"
         with path.open("a", encoding="utf-8") as handle:
@@ -85,11 +128,12 @@ class PlayLogger:
 def reveal_hint(game: dict[str, Any], state: dict[str, Any], logger: PlayLogger | None = None) -> dict[str, Any]:
     if state["phase"] != "level":
         return state
-    level = game["levels"][state["index"]]
-    if state["hints"] < len(level["hints"]):
+    if state["hints"] < total_hints(game, state["index"]):
         state = {**state, "hints": state["hints"] + 1, "hint_total": state["hint_total"] + 1}
         if logger:
-            logger.write(game, state, "hint", step=level["step"], hint_level=state["hints"])
+            level = game["levels"][state["index"]]
+            logger.write(game, state, "hint", step=level["step"], hint_level=state["hints"],
+                         image=state["hints"] > len(level["hints"]))
     return state
 
 
@@ -108,8 +152,9 @@ def submit(game: dict[str, Any], state: dict[str, Any], text: str,
             logger.write(game, state, "answer", step=level["step"], attempt=attempt,
                          correct=correct, hints_used=state["hints"], input=text[:30])
         if not correct:
+            tip = "再看一次照片" if state["mode"] == "remote" else "再觀察一次現場"
             return ({**state, "attempts": attempt, "wrong_total": state["wrong_total"] + 1},
-                    "答案還不對。再觀察一次現場，或打開一層提示。", False)
+                    f"答案還不對。{tip}，或打開一層提示。", False)
         collected = state["collected"] + [level["answer"]]
         last = state["index"] == len(game["levels"]) - 1
         next_state = {**state, "collected": collected, "hints": 0, "attempts": 0,

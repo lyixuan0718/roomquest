@@ -1,4 +1,4 @@
-"""Gradio 玩家介面。答案只存在伺服器端；瀏覽器只收到目前要顯示的文字。"""
+"""Gradio 玩家介面。答案只存在伺服器端；瀏覽器只收到目前要顯示的文字與照片。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import gradio as gr
 
-from .play import PlayLogger, load_approved_game, new_state, reveal_hint, submit, view
+from .play import PlayLogger, load_approved_game, load_scene_photos, new_state, reveal_hint, submit, view
 
 
 def _render(game: dict, state: dict, feedback: str = ""):
@@ -26,7 +26,12 @@ def _render(game: dict, state: dict, feedback: str = ""):
     hints = "\n".join(f"{i}. {h}" for i, h in enumerate(v["hints"], start=1))
     hints_md = f"**提示**\n\n{hints}" if hints else ""
     playing = v["phase"] in ("level", "final")
-    hint_label = f"顯示下一層提示（剩 {v['hints_left']} 則）" if v["hints_left"] else "沒有更多提示了"
+    if not v["hints_left"]:
+        hint_label = "沒有更多提示了"
+    elif v["next_hint_is_image"]:
+        hint_label = "最後提示：顯示目標照片"
+    else:
+        hint_label = f"顯示下一層提示（剩 {v['hints_left']} 層）"
     return (
         state,
         progress,
@@ -36,16 +41,19 @@ def _render(game: dict, state: dict, feedback: str = ""):
         gr.update(value="", visible=playing, label="最終密碼" if v["phase"] == "final" else "你的答案"),
         gr.update(visible=playing),
         gr.update(visible=v["phase"] == "level", interactive=v["hints_left"] > 0, value=hint_label),
+        gr.update(value=v["hint_image"], visible=v["hint_image"] is not None),
     )
 
 
 def build_player_app(scene_path: str | Path, game_path: str | Path,
-                     log_dir: str | Path | None = "logs/plays") -> gr.Blocks:
+                     log_dir: str | Path | None = "logs/plays", remote: bool = False) -> gr.Blocks:
     game = load_approved_game(scene_path, game_path)  # 未通過驗證的遊戲會在這裡被拒絕
+    photos = load_scene_photos(scene_path) if remote else []
+    mode = "remote" if remote else "onsite"
     logger = PlayLogger(Path(log_dir) if log_dir else None)
 
     def start():
-        state = new_state()
+        state = new_state(mode)
         logger.write(game, state, "start")
         return _render(game, state)
 
@@ -58,6 +66,12 @@ def build_player_app(scene_path: str | Path, game_path: str | Path,
 
     with gr.Blocks(title=f"RoomQuest｜{game['title']}") as demo:
         gr.Markdown(f"# {game['title']}\n\n{game.get('story', '')}")
+        if remote:
+            gr.Markdown("> **遠端示範模式**：你不在現場，請用下面的教室照片代替現場觀察。"
+                        "實際遊戲時，玩家要在教室裡找答案，畫面不會有這些照片。")
+            with gr.Accordion("教室照片（點照片可以放大）", open=True):
+                gr.Gallery(value=photos, columns=2, height="auto", object_fit="contain",
+                           show_label=False, allow_preview=True)
         state = gr.State()
         progress = gr.Markdown()
         clue = gr.Markdown()
@@ -67,10 +81,11 @@ def build_player_app(scene_path: str | Path, game_path: str | Path,
             hint_btn = gr.Button("顯示下一層提示")
         feedback = gr.Markdown()
         hints = gr.Markdown()
+        hint_image = gr.Image(label="最後提示：目標物品", visible=False, interactive=False)
         restart_btn = gr.Button("重新開始", size="sm")
         gr.Markdown("<small>玩家模式只讀取主持人核准、且通過 Python 驗證的遊戲資料；遊玩時不呼叫 AI。</small>")
 
-        outputs = [state, progress, clue, hints, feedback, answer, submit_btn, hint_btn]
+        outputs = [state, progress, clue, hints, feedback, answer, submit_btn, hint_btn, hint_image]
         demo.load(start, outputs=outputs)
         submit_btn.click(on_submit, inputs=[state, answer], outputs=outputs)
         answer.submit(on_submit, inputs=[state, answer], outputs=outputs)

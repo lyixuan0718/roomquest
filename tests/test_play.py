@@ -56,3 +56,63 @@ def test_player_refuses_unverified_game(tmp_path):
     bad_path.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
     with pytest.raises(GameNotApproved):
         load_approved_game(SCENE_DIR / "scene.json", bad_path)
+
+
+# ---- B0203：照片提示與遠端示範模式 ---------------------------------------
+from roomquest.play import load_scene_photos, total_hints
+
+B0203 = Path(__file__).resolve().parents[1] / "data" / "scenes" / "classroom-b0203"
+GAME_B0203 = load_approved_game(B0203 / "scene.json", B0203 / "game.json")
+
+
+def test_photo_is_the_last_hint():
+    state = new_state()
+    assert total_hints(GAME_B0203, 0) == 4
+    for _ in range(3):
+        state = reveal_hint(GAME_B0203, state)
+        assert view(GAME_B0203, state)["hint_image"] is None
+    assert view(GAME_B0203, state)["next_hint_is_image"]
+    state = reveal_hint(GAME_B0203, state)
+    image = view(GAME_B0203, state)["hint_image"]
+    assert image.endswith("hint_step1.jpg") and Path(image).is_file()
+    assert view(GAME_B0203, state)["hints_left"] == 0
+
+
+def test_hint_image_resets_on_next_level():
+    state = new_state()
+    for _ in range(4):
+        state = reveal_hint(GAME_B0203, state)
+    state, _, ok = submit(GAME_B0203, state, "6")
+    assert ok and view(GAME_B0203, state)["hint_image"] is None
+
+
+def test_remote_mode_photos_and_logging(tmp_path):
+    photos = load_scene_photos(B0203 / "scene.json")
+    assert len(photos) == 7 and all(Path(p).is_file() for p, _ in photos)
+    logger = PlayLogger(tmp_path)
+    state = new_state("remote")
+    state, message, ok = submit(GAME_B0203, state, "9", logger)
+    assert not ok and "照片" in message
+    record = json.loads((tmp_path / "classroom-b0203-v1.jsonl").read_text().splitlines()[0])
+    assert record["mode"] == "remote"
+
+
+def test_missing_hint_image_is_refused(tmp_path):
+    game = json.loads((B0203 / "game.json").read_text(encoding="utf-8"))
+    game["levels"][0]["hint_image"] = "photos/not_here.jpg"
+    bad = B0203 / "game_missing_image_tmp.json"
+    bad.write_text(json.dumps(game, ensure_ascii=False), encoding="utf-8")
+    try:
+        with pytest.raises(GameNotApproved):
+            load_approved_game(B0203 / "scene.json", bad)
+    finally:
+        bad.unlink()
+
+
+def test_full_b0203_playthrough():
+    state = new_state()
+    for answer in ["六", "16", "3"]:
+        state, msg, ok = submit(GAME_B0203, state, answer)
+        assert ok, msg
+    state, msg, ok = submit(GAME_B0203, state, "6163")
+    assert ok and state["phase"] == "done"

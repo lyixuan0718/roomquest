@@ -25,12 +25,24 @@
 pip install -r requirements.txt
 python -m pytest -q                                    # 執行所有測試
 python -m roomquest.verifier data/scenes/classroom-b305/scene.json data/scenes/classroom-b305/game.json
-python app_player.py                                   # B0203，http://127.0.0.1:7860
+python app_player.py                                   # B0203 現場模式，http://127.0.0.1:7860
+python app_player.py --remote --share                  # B0203 遠端示範模式（顯示教室照片）
 python app_player.py --scene-dir data/scenes/classroom-b305   # 示意場景
 python app_player.py --share                           # 產生公開連結（約一週後失效）
 ```
 
 Colab：開啟 `notebooks/RoomQuest_01_verifier_player.ipynb`，從上到下執行。
+
+## 遊玩模式
+
+| 模式 | 啟動方式 | 玩家看到什麼 | 用途 |
+|---|---|---|---|
+| 現場模式 | `python app_player.py` | 只有線索，要在教室裡觀察 | 正式玩法 |
+| 遠端示範模式 | `python app_player.py --remote` | 線索＋教室照片 | 展演、錄影、不在現場時測試 |
+
+兩種模式的最後一層提示都是目標物品的局部照片（game.json 的 `hint_image`），讓玩家一定找得到。遊玩紀錄的 `mode` 欄位會區分兩種模式，分析時不要混在一起。
+
+照片放在 `data/scenes/<場景>/photos/`：縮圖至長邊 1600px、移除 EXIF；可能含個資的部分（如課程表）先模糊處理再提交。
 
 ## 資料格式
 
@@ -53,6 +65,7 @@ Colab：開啟 `notebooks/RoomQuest_01_verifier_player.ipynb`，從上到下執�
 | 欄位 | 說明 |
 |---|---|
 | `clue`, `hints[1–3]` | 玩家看到的線索與分層提示 |
+| `hint_image` | （選填）最後一層提示的目標局部照片，路徑相對於 game.json |
 | `references[]` | 線索依序指向的物品與條件；每一個都必須在場景中**唯一** |
 | `constraints` 的 `"$step1"` | 使用第 1 關答案當條件，驗證器會檢查依賴順序與數值 |
 | `actions[]` | `observe` / `count` / `read`；`touch` / `open` 需物品 `touchable` |

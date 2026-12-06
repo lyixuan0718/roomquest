@@ -1,0 +1,436 @@
+"""RoomQuest Planner：AI 出題、程式驗題。
+
+流程（對應課程的 AI Agent 設計模式）：
+1. Tool Use：Python 先算出「可被唯一指認的物品」與「可以當答案的欄位」，放進 prompt。
+2. Planning 第一階段：模型只決定每關用哪個物品、哪組條件、哪個答案欄位。
+   答案數值由程式從場景資料計算，不讓模型決定。
+3. 程式先驗證計畫（還沒有線索文字）。不通過就 Reflection：
+   把錯誤原因退回模型，只重做失敗的關卡；通過的關卡原樣保留（原始需求優先）。
+4. Planning 第二階段：模型撰寫線索與分層提示。
+5. 組成 game.json 再完整驗證；文字有問題再退回一次。
+6. 每次呼叫的 prompt、回覆與驗證結果都寫進 trace，作為報告數據。
+
+另外提供 baseline（一次叫模型直接寫完整 game.json，沒有工具、沒有回饋），
+用來比較「直接叫 AI 出題」和「AI 出題、程式驗題」的差別。
+"""
+
+from __future__ import annotations
+
+import copy
+import itertools
+import json
+import os
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from .verifier import Report, apply_transform, get_field, object_matches, verify
+
+DEFAULT_MODEL = "groq:openai/gpt-oss-120b"
+SAFE_ACTIONS = ["observe", "count", "read"]
+PLACEHOLDER = "（線索待撰寫）"
+
+# 模型呼叫介面：(system_prompt, user_prompt, temperature) -> 回覆文字
+LLM = Callable[[str, str, float], str]
+
+
+class PlannerError(Exception):
+    """模型呼叫失敗或回覆無法使用。訊息不含 API key。"""
+
+
+# ---- 模型 -----------------------------------------------------------------
+def make_groq_llm(model: str = DEFAULT_MODEL, max_tokens: int = 4096) -> LLM:
+    """用 AISuite 呼叫 Groq（與課程 notebook 相同）。API key 從環境變數 GROQ_API_KEY 讀取。"""
+    if not os.environ.get("GROQ_API_KEY", "").strip():
+        raise PlannerError("找不到環境變數 GROQ_API_KEY。Colab 請先從 Secrets 讀出 key 再設定。")
+    import aisuite as ai  # 延後匯入：沒有安裝 aisuite 也能跑測試
+
+    client = ai.Client(provider_configs={"groq": {"timeout": 90.0, "max_retries": 0}})
+
+    def call(system: str, user: str, temperature: float) -> str:
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+        except Exception as exc:  # 只回報錯誤類型，避免把請求內容或金鑰印出來
+            raise PlannerError(f"模型呼叫失敗（{type(exc).__name__}）。請稍後再試，或檢查 API key 與額度。") from None
+        text = response.choices[0].message.content
+        if not isinstance(text, str) or not text.strip():
+            raise PlannerError("模型沒有回傳文字；可能是輸出上限太小或服務暫時異常。")
+        return text.strip()
+
+    call.model = model  # type: ignore[attr-defined]
+    return call
+
+
+def parse_json_reply(text: str) -> dict[str, Any]:
+    """從模型回覆取出 JSON 物件；容許外面包了 ```json 區塊。取不出來就報錯，不猜。"""
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.MULTILINE)
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise PlannerError("回覆裡找不到 JSON 物件。")
+    try:
+        data = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError as exc:
+        raise PlannerError(f"JSON 格式錯誤：{exc.msg}（第 {exc.lineno} 行）") from None
+    if not isinstance(data, dict):
+        raise PlannerError("JSON 最外層必須是物件。")
+    return data
+
+
+# ---- 工具：Python 計算候選物品 ---------------------------------------------
+def _answer_sources(obj: dict[str, Any]) -> list[dict[str, str]]:
+    """列出這個物品可以當答案的欄位，並由程式先算出答案。"""
+    sources: list[dict[str, str]] = []
+
+    def add(field_path: str, transform: str) -> None:
+        value = get_field(obj, field_path)
+        answer = apply_transform(value, transform) if value is not None else None
+        if answer and not any(s["field"] == field_path and s["answer"] == answer for s in sources):
+            sources.append({"field": field_path, "transform": transform, "answer": answer})
+
+    for key, value in (obj.get("attributes") or {}).items():
+        path = f"attributes.{key}"
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, (int, float)):
+            add(path, "identity")
+        elif isinstance(value, str):
+            digits = re.findall(r"\d", value)
+            if digits:
+                add(path, "last_digit")
+                if 2 <= len(digits) <= 4:
+                    add(path, "digits")
+            if len(value) <= 10:
+                add(path, "identity")
+    text = obj.get("text")
+    if isinstance(text, str) and len(text) <= 10:
+        add("text", "identity")
+        if re.search(r"\d", text):
+            add("text", "last_digit")
+    if isinstance(obj.get("count"), int) and obj["count"] > 1:
+        add("count", "identity")
+    return sources
+
+
+def _unique_constraint_sets(obj: dict[str, Any], confirmed: list[dict], objects: dict[str, dict],
+                            limit: int = 4) -> list[dict[str, Any]]:
+    pairs: list[tuple[str, Any]] = [("color", obj["color"]), ("region", obj["region"])]
+    pairs += [("use", u) for u in obj.get("use", [])]
+    pairs += [(r["type"], r["object"]) for r in obj.get("relations", []) if r.get("object") in objects]
+    pairs.append(("category", obj["category"]))  # 放最後：線索容易直接寫出類別名稱
+    found: list[dict[str, Any]] = []
+    for size in (1, 2):
+        for combo in itertools.combinations(pairs, size):
+            keys = [k for k, _ in combo]
+            if len(set(keys)) < len(keys) and "use" not in keys:
+                continue
+            constraints = dict(combo) if len(set(keys)) == len(keys) else None
+            if constraints is None:
+                continue
+            matches = [o for o in confirmed if all(object_matches(o, k, v, objects) for k, v in constraints.items())]
+            if len(matches) == 1 and matches[0]["id"] == obj["id"]:
+                found.append(constraints)
+    found.sort(key=lambda c: ("category" in c, len(c)))
+    return found[:limit]
+
+
+def build_candidates(scene: dict[str, Any]) -> list[dict[str, Any]]:
+    """可出題的物品：已確認、內容不會變動、至少一組條件能唯一指認、至少一個答案欄位。"""
+    objects = {o["id"]: o for o in scene["objects"]}
+    confirmed = [o for o in scene["objects"] if o.get("confirmed")]
+    candidates = []
+    for obj in confirmed:
+        if obj.get("dynamic"):
+            continue
+        sources = _answer_sources(obj)
+        constraint_sets = _unique_constraint_sets(obj, confirmed, objects)
+        if not sources or not constraint_sets:
+            continue
+        candidates.append({
+            "object_id": obj["id"], "name": obj["name"], "category": obj["category"],
+            "color": obj["color"], "region": obj["region"], "use": obj.get("use", []),
+            "movable": obj.get("movable", False),
+            "unique_constraints": constraint_sets,
+            "answer_sources": [{"field": s["field"], "transform": s["transform"]} for s in sources],
+        })
+    return candidates
+
+
+# ---- 提示詞 ---------------------------------------------------------------
+SYSTEM_PLAN = """你是 RoomQuest 的關卡規劃員。RoomQuest 是在真實教室裡進行的解謎遊戲：玩家讀線索、到現場找到物品，讀出或數出答案。
+你只負責「規劃」：決定每一關使用哪個物品、用哪組條件讓玩家找到它、答案來自哪個欄位。
+你不寫線索文字，也不決定答案數值；答案由程式從場景資料計算。
+
+規則：
+1. 只能使用候選清單裡的 object_id、unique_constraints 和 answer_sources，不能自己發明物品、條件或欄位。
+2. constraints 必須完整複製候選清單裡的某一組 unique_constraints；answer_field 與 transform 必須是同一個物品的某一組 answer_sources。
+3. 每一關使用不同的物品；actions 只能從 observe、count、read 選。
+4. 優先選數字答案（數字欄位，或 transform 為 last_digit、digits），最終密碼是各關答案依序串接。
+5. 盡量讓關卡分散在不同區域，讓玩家需要移動；movable 為 true 的物品可能被移走，盡量少用。
+6. 只輸出一個 JSON 物件，不要其他文字。
+
+輸出格式：
+{"levels": [{"step": 1, "object_id": "obj_01", "constraints": {"color": "..."}, "answer_field": "attributes.xxx", "transform": "last_digit", "actions": ["observe", "read"], "idea": "一句話說明這關要玩家做什麼"}]}"""
+
+SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程式驗證，請為每一關寫一條線索和 3 層提示。
+
+規則：
+1. 線索必須讓玩家在現場「只會找到一個」目標：計畫中的每一個條件（顏色、區域、用途、相對位置）都要寫進線索，可以換成自然的說法。
+2. 線索不可以直接寫出物品名稱或類別名稱，改用外觀、位置或用途描述。
+3. 線索要說清楚玩家要做什麼：讀哪裡的數字、數什麼、取第幾個字。
+4. 線索不可以寫出答案。
+5. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
+6. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
+7. 只輸出一個 JSON 物件，不要其他文字。
+
+輸出格式：
+{"title": "遊戲名稱", "story": "兩句以內的開場故事，並提醒只需要觀察、不要觸碰設備", "levels": [{"step": 1, "clue": "...", "hints": ["...", "...", "..."]}]}"""
+
+SYSTEM_BASELINE = """你是解謎遊戲設計師。根據教室的場景資料，直接設計一個在現場進行的連鎖解謎遊戲，輸出完整的 game.json。
+玩家會讀線索、在教室找到物品，讀出或數出答案；最終密碼是各關答案依序串接。
+只輸出一個 JSON 物件，不要其他文字。格式如下：
+{"title": "...", "story": "...", "levels": [{"step": 1, "clue": "...", "references": [{"object_id": "obj_01", "constraints": {"color": "...", "region": "..."}}], "actions": ["observe", "read"], "answer_type": "number", "answer": "...", "answer_source": {"object_id": "obj_01", "field": "attributes.xxx", "transform": "identity 或 last_digit 或 digits"}, "hints": ["...", "...", "..."]}], "final_code": "...", "final_code_from": [1, 2, 3]}
+constraints 可用的欄位：category、color、region、use、count、text、attributes.*，以及關係 on、in、under、next_to（值為物品 id）。"""
+
+TRANSFORM_WORDS = {"identity": "整個值", "last_digit": "最後一個數字", "digits": "其中所有數字依序組合"}
+
+
+# ---- 產生結果與紀錄 --------------------------------------------------------
+@dataclass
+class GenerationResult:
+    game: dict[str, Any] | None
+    report: Report | None
+    mode: str
+    api_calls: int = 0
+    plan_revisions: int = 0
+    write_revisions: int = 0
+    first_plan_codes: list[str] = field(default_factory=list)
+    trace: list[dict[str, Any]] = field(default_factory=list)
+    error: str | None = None
+    seconds: float = 0.0
+
+    @property
+    def passed(self) -> bool:
+        return self.report is not None and self.report.passed
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "mode": self.mode, "passed": self.passed, "api_calls": self.api_calls,
+            "plan_revisions": self.plan_revisions, "write_revisions": self.write_revisions,
+            "first_plan_error_codes": self.first_plan_codes,
+            "final_error_codes": [i.code for i in self.report.errors] if self.report else [],
+            "final_warning_codes": [i.code for i in self.report.warnings] if self.report else [],
+            "error": self.error, "seconds": round(self.seconds, 1),
+        }
+
+    def save(self, log_dir: str | Path) -> Path:
+        """把整個生成過程存成 JSON（不含 API key），作為報告數據。"""
+        log_dir = Path(log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        name = (self.game or {}).get("game_id") or f"{self.mode}-{time.strftime('%Y%m%d-%H%M%S')}"
+        path = log_dir / f"{name}.json"
+        payload = {"summary": self.summary(), "game": self.game,
+                   "report": self.report.to_dict() if self.report else None, "trace": self.trace}
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        return path
+
+
+class _Session:
+    """包住模型呼叫：計數、JSON 解析失敗時重試一次、寫入 trace。"""
+
+    def __init__(self, llm: LLM, result: GenerationResult):
+        self.llm, self.result = llm, result
+
+    def ask_json(self, stage: str, system: str, user: str, temperature: float) -> dict[str, Any]:
+        prompt = user
+        for attempt in (1, 2):
+            self.result.api_calls += 1
+            reply = self.llm(system, prompt, temperature)
+            entry = {"stage": stage, "attempt": attempt, "temperature": temperature,
+                     "user_prompt": prompt, "reply": reply}
+            try:
+                data = parse_json_reply(reply)
+                entry["parsed"] = True
+                self.result.trace.append(entry)
+                return data
+            except PlannerError as exc:
+                entry.update(parsed=False, parse_error=str(exc))
+                self.result.trace.append(entry)
+                prompt = f"{user}\n\n上一次的回覆無法解析：{exc}\n請只輸出一個 JSON 物件，不要任何其他文字。"
+        raise PlannerError(f"{stage}：模型連續兩次沒有輸出合法 JSON。")
+
+
+# ---- 組裝 -----------------------------------------------------------------
+def _plan_levels(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    levels = plan.get("levels")
+    if not isinstance(levels, list) or not levels:
+        raise PlannerError("計畫缺少 levels 陣列。")
+    return [lv if isinstance(lv, dict) else {} for lv in levels]
+
+
+def build_game(scene: dict[str, Any], plan_levels: list[dict[str, Any]],
+               texts: dict[int, dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
+    """把計畫與文字組成 game.json；答案由程式依 answer_source 從場景資料計算。"""
+    objects = {o["id"]: o for o in scene["objects"]}
+    levels = []
+    for step, plan in enumerate(plan_levels, start=1):
+        obj_id = plan.get("object_id")
+        source = {"object_id": obj_id, "field": plan.get("answer_field", ""),
+                  "transform": plan.get("transform", "identity")}
+        raw = get_field(objects[obj_id], source["field"]) if obj_id in objects and source["field"] else None
+        answer = (apply_transform(raw, source["transform"]) if raw is not None else None) or ""
+        actions = plan.get("actions") if isinstance(plan.get("actions"), list) else ["observe"]
+        text = texts.get(step, {})
+        levels.append({
+            "step": step,
+            "clue": text.get("clue", PLACEHOLDER),
+            "references": [{"object_id": obj_id, "constraints": plan.get("constraints") or {}}],
+            "actions": actions,
+            "answer_type": "number" if answer.isdigit() else "short_text",
+            "answer": answer,
+            "answer_source": source,
+            "hints": text.get("hints", [PLACEHOLDER]),
+        })
+    return {
+        "game_id": meta["game_id"], "scene_id": scene["scene_id"],
+        "title": meta.get("title", "RoomQuest"), "status": "測試中", "approval": "待主持人核准",
+        "story": meta.get("story", ""), "levels": levels,
+        "final_code": "".join(lv["answer"] for lv in levels),
+        "final_code_from": [lv["step"] for lv in levels],
+        "generated_by": meta.get("generated_by", {}),
+    }
+
+
+def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], steps: list[int]) -> list[dict[str, Any]]:
+    objects = {o["id"]: o for o in scene["objects"]}
+    brief = []
+    for step in steps:
+        plan = plan_levels[step - 1]
+        obj = objects[plan["object_id"]]
+        conditions = {}
+        for key, value in (plan.get("constraints") or {}).items():
+            conditions[key] = f"{objects[value]['name']}（{value}）" if value in objects else value
+        brief.append({
+            "step": step, "target_name_do_not_write": obj["name"], "target_category_do_not_write": obj["category"],
+            "conditions_to_include": conditions,
+            "what_to_read": f"{plan['answer_field']} 的{TRANSFORM_WORDS.get(plan.get('transform', 'identity'), '值')}",
+            "object_text_on_site": obj.get("text"), "actions": plan.get("actions"), "idea": plan.get("idea", ""),
+        })
+    return brief
+
+
+def _apply_texts(reply: dict[str, Any], steps: list[int], texts: dict[int, dict[str, Any]]) -> list[int]:
+    """把模型寫的文字放進 texts；回傳缺漏或格式不對的關卡。"""
+    by_step = {lv.get("step"): lv for lv in reply.get("levels", []) if isinstance(lv, dict)}
+    missing = []
+    for step in steps:
+        lv = by_step.get(step, {})
+        clue, hints = lv.get("clue"), lv.get("hints")
+        if isinstance(clue, str) and clue.strip() and isinstance(hints, list) and hints and all(isinstance(h, str) and h.strip() for h in hints):
+            texts[step] = {"clue": clue.strip(), "hints": [h.strip() for h in hints[:3]]}
+        else:
+            missing.append(step)
+    return missing
+
+
+# ---- 主流程 ---------------------------------------------------------------
+def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: int = 2,
+             theme: str | None = None, model_name: str | None = None) -> GenerationResult:
+    """AI 出題、程式驗題。max_revisions=0 即「沒有 Reflection」的對照組。"""
+    mode = "pipeline" if max_revisions > 0 else "pipeline_no_reflection"
+    result = GenerationResult(game=None, report=None, mode=mode)
+    started = time.time()
+    session = _Session(llm, result)
+    meta = {"game_id": f"{scene['scene_id']}-gen-{time.strftime('%Y%m%d-%H%M%S')}",
+            "generated_by": {"mode": mode, "model": model_name or getattr(llm, "model", "unknown"),
+                             "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "theme": theme}}
+    try:
+        candidates = build_candidates(scene)
+        if len(candidates) < n_levels:
+            raise PlannerError(f"可出題的物品只有 {len(candidates)} 個，不足 {n_levels} 關；請主持人補充或確認更多物品。")
+        candidate_json = json.dumps(candidates, ensure_ascii=False, indent=1)
+        context = (f"場景：{scene.get('title', scene['scene_id'])}\n遊戲範圍：{scene.get('play_area', '未指定')}\n"
+                   f"遊戲主題：{theme or '不限'}\n請規劃 {n_levels} 關。\n\n"
+                   f"候選物品（由 Python 計算，每組 unique_constraints 都已確認在場景中只對應一個物品）：\n{candidate_json}")
+
+        # 第一階段：規劃，並在寫字之前先驗證
+        plan_levels = _plan_levels(session.ask_json("plan", SYSTEM_PLAN, context, 0.7))[:n_levels]
+        report = verify(scene, build_game(scene, plan_levels, {}, meta))
+        result.first_plan_codes = [i.code for i in report.errors]
+        while not report.passed and result.plan_revisions < max_revisions:
+            failed = report.failed_steps() or list(range(1, len(plan_levels) + 1))
+            user = (f"{context}\n\n你上一版的計畫：\n{json.dumps({'levels': plan_levels}, ensure_ascii=False)}\n\n"
+                    f"{report.to_feedback()}\n請輸出完整的 levels（共 {n_levels} 關），只修改第 {failed} 關。")
+            revised = _plan_levels(session.ask_json("plan_revision", SYSTEM_PLAN, user, 0.4))
+            revised_by_step = {i: lv for i, lv in enumerate(revised, start=1)}
+            # 原始需求優先：已通過的關卡一律保留原樣，即使模型改了它
+            plan_levels = [revised_by_step.get(s, plan_levels[s - 1]) if s in failed else plan_levels[s - 1]
+                           for s in range(1, len(plan_levels) + 1)]
+            result.plan_revisions += 1
+            report = verify(scene, build_game(scene, plan_levels, {}, meta))
+        result.trace.append({"stage": "plan_verified", "passed": report.passed, "report": report.to_dict(),
+                             "plan": plan_levels})
+
+        # 第二階段：寫線索與提示
+        steps = list(range(1, len(plan_levels) + 1))
+        texts: dict[int, dict[str, Any]] = {}
+        write_user = (f"遊戲主題：{theme or '不限'}\n遊戲範圍：{scene.get('play_area', '未指定')}\n"
+                      f"關卡計畫：\n{json.dumps(_writer_brief(scene, plan_levels, steps), ensure_ascii=False, indent=1)}")
+        written = session.ask_json("write", SYSTEM_WRITE, write_user, 0.8)
+        meta["title"] = str(written.get("title") or meta.get("title", "RoomQuest"))
+        meta["story"] = str(written.get("story") or "")
+        missing = _apply_texts(written, steps, texts)
+        game = build_game(scene, plan_levels, texts, meta)
+        report = verify(scene, game)
+
+        # 文字回饋：缺漏、驗證錯誤、或線索寫出答案時，退回一次
+        needs_rewrite = sorted(set(missing) | set(report.failed_steps())
+                               | {i.step for i in report.warnings if i.code == "ANSWER_IN_CLUE" and i.step})
+        if needs_rewrite and max_revisions > 0:
+            problems = [f"- 第 {s} 關：線索或提示缺漏，或格式不對。" for s in missing]
+            problems += [f"- 第 {i.step} 關 [{i.code}]：{i.message}" for i in report.issues
+                         if i.step in needs_rewrite and (i.severity == "error" or i.code == "ANSWER_IN_CLUE")]
+            user = (f"{write_user}\n\n你上一版寫的內容：\n{json.dumps(written, ensure_ascii=False)}\n\n"
+                    f"以下問題需要修正，只重寫第 {needs_rewrite} 關：\n" + "\n".join(problems))
+            rewritten = session.ask_json("write_revision", SYSTEM_WRITE, user, 0.6)
+            _apply_texts(rewritten, needs_rewrite, texts)
+            result.write_revisions += 1
+            game = build_game(scene, plan_levels, texts, meta)
+            report = verify(scene, game)
+        result.game, result.report = game, report
+    except PlannerError as exc:
+        result.error = str(exc)
+    result.seconds = time.time() - started
+    return result
+
+
+def generate_baseline(scene: dict[str, Any], llm: LLM, n_levels: int = 3,
+                      model_name: str | None = None) -> GenerationResult:
+    """對照組：把整個場景交給模型，一次寫出完整 game.json；沒有候選工具、沒有程式回饋。"""
+    result = GenerationResult(game=None, report=None, mode="baseline")
+    started = time.time()
+    session = _Session(llm, result)
+    visible = {"scene_id": scene["scene_id"], "title": scene.get("title"), "play_area": scene.get("play_area"),
+               "objects": [{k: v for k, v in o.items() if k != "confirmed"} | {"confirmed": o.get("confirmed")}
+                           for o in scene["objects"]]}
+    user = (f"請設計 {n_levels} 關。只能使用 confirmed 為 true 的物品；dynamic 為 true 的物品內容會變動，不能當答案。\n"
+            f"場景資料：\n{json.dumps(visible, ensure_ascii=False, indent=1)}")
+    try:
+        game = session.ask_json("baseline", SYSTEM_BASELINE, user, 0.7)
+        game = copy.deepcopy(game)
+        game["game_id"] = f"{scene['scene_id']}-baseline-{time.strftime('%Y%m%d-%H%M%S')}"
+        game["scene_id"] = scene["scene_id"]
+        game["generated_by"] = {"mode": "baseline", "model": model_name or getattr(llm, "model", "unknown"),
+                                "created": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+        result.game, result.report = game, verify(scene, game)
+        result.first_plan_codes = [i.code for i in result.report.errors]
+    except PlannerError as exc:
+        result.error = str(exc)
+    result.seconds = time.time() - started
+    return result

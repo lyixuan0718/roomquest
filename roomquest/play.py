@@ -30,11 +30,24 @@ class GameNotApproved(Exception):
     """game.json 未通過驗證，或缺少引用的照片，玩家端拒絕載入。"""
 
 
-def load_approved_game(scene_path: str | Path, game_path: str | Path) -> dict[str, Any]:
+APPROVED = "已核准"
+
+
+def is_approved(game: dict[str, Any]) -> bool:
+    """主持人手寫的遊戲沒有 approval 欄位，視為已核准；AI 生成的遊戲必須標記「已核准」。"""
+    return game.get("approval", APPROVED) == APPROVED
+
+
+def load_approved_game(scene_path: str | Path, game_path: str | Path,
+                       allow_unapproved: bool = False) -> dict[str, Any]:
+    """載入給玩家的遊戲：必須通過驗證，且經主持人核准（主持人預覽時 allow_unapproved=True）。"""
     scene, game = load_json(scene_path), load_json(game_path)
     report = verify(scene, game)
     if not report.passed:
         raise GameNotApproved(report.to_text())
+    if not allow_unapproved and not is_approved(game):
+        raise GameNotApproved(f"這個遊戲尚未經主持人核准（approval：{game.get('approval')}）。"
+                              "請先用主持人預覽確認，再執行 scripts/approve_game.py。")
     base = Path(game_path).resolve().parent
     images: dict[int, str] = {}
     for level in game["levels"]:

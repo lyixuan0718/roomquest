@@ -15,7 +15,9 @@
 | `roomquest/play.py` + 玩家介面 | 完成 | Gradio；答案只留在伺服器端；記錄遊玩事件 |
 | 真實教室場景 B0203 | 測試中 | 2026-11-24 現場拍攝、主持人確認 16 個物品；三關已通過驗證，**尚未有人實際遊玩** |
 | 示意場景 B305 | 示意案例 | 測試與 Colab 示範用，非真實教室 |
-| `planner.py`（AI 出題） | 未開始 | AISuite + 兩階段規劃 + Reflection |
+| `planner.py`（AI 出題） | 完成，尚未用真實模型實測 | 候選工具 + 兩階段規劃 + 程式驗證回饋；用假模型回覆測試 |
+| 主持人核准 | 完成 | AI 生成的遊戲要預覽、核准後，玩家端才能載入 |
+| 比較實驗 | 完成，尚未執行 | baseline / no_reflection / pipeline 三種方式比較 |
 | `parser.py`（照片解析） | 未開始 | 視覺模型；失敗時改由主持人手動輸入 |
 | 主持人介面 | 未開始 | 編輯場景、生成、驗證報告、核准匯出 |
 
@@ -32,6 +34,26 @@ python app_player.py --share                           # 產生公開連結（�
 ```
 
 Colab：開啟 `notebooks/RoomQuest_01_verifier_player.ipynb`，從上到下執行。
+
+## AI 出題（需要 Groq API key）
+
+```bash
+export GROQ_API_KEY=...                                  # Colab 改用 Secrets，見 notebooks/RoomQuest_02_ai_planner.ipynb
+python -m roomquest.generate --theme 偵探                 # 產生到 data/scenes/classroom-b0203/generated/
+python app_player.py --game generated/<遊戲>.json --preview --remote   # 主持人預覽
+python -m roomquest.approve data/scenes/classroom-b0203/generated/<遊戲>.json --by 李怡萱
+python -m roomquest.experiment --runs 5                   # 三種出題方式比較
+```
+
+| 步驟 | 誰做 | 說明 |
+|---|---|---|
+| 候選物品 | Python | 已確認、不會變動、可唯一指認、有答案欄位的物品；清單不含答案數值 |
+| 第一階段規劃 | AI | 選物品、條件、答案欄位；**答案由程式從場景資料計算** |
+| 計畫驗證 | Python | 不通過就把錯誤碼與原因退回 AI，只改失敗的關卡；已通過的關卡強制保留（最多 2 次） |
+| 第二階段寫作 | AI | 線索與 3 層提示；缺漏、驗證錯誤或線索寫出答案時退回一次 |
+| 核准 | 主持人 | 預覽後執行 `roomquest.approve`；核准前會重新驗證 |
+
+每次生成的 prompt、模型回覆與驗證結果都存在 `logs/generations/`，比較實驗存在 `logs/experiments/`。
 
 ## 遊玩模式
 

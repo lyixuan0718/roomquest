@@ -1,0 +1,242 @@
+"""Planner 測試：用寫好的假回覆代替真的模型，確認流程、回饋與防呆都正確。"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from roomquest.planner import (PlannerError, build_candidates, generate, generate_baseline,
+                               parse_json_reply)
+from roomquest.verifier import load_json, object_matches
+
+SCENE = load_json(Path(__file__).resolve().parents[1] / "data" / "scenes" / "classroom-b0203" / "scene.json")
+
+
+class ScriptedLLM:
+    """依序回傳預先寫好的回覆，並記錄每次呼叫。"""
+
+    model = "scripted"
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    def __call__(self, system, user, temperature):
+        self.calls.append({"system": system, "user": user, "temperature": temperature})
+        if not self.replies:
+            raise AssertionError("模型被呼叫的次數超過預期")
+        reply = self.replies.pop(0)
+        return reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)
+
+
+GOOD_PLAN = {"levels": [
+    {"step": 1, "object_id": "obj_01", "constraints": {"color": "粉紅色"},
+     "answer_field": "attributes.extension", "transform": "last_digit", "actions": ["observe", "read"]},
+    {"step": 2, "object_id": "obj_02", "constraints": {"region": "窗邊角落"},
+     "answer_field": "attributes.vertical_vents", "transform": "identity", "actions": ["observe", "count"]},
+    {"step": 3, "object_id": "obj_07", "constraints": {"use": "標示教室"},
+     "answer_field": "attributes.room", "transform": "last_digit", "actions": ["observe", "read"]},
+]}
+
+GOOD_TEXT = {"title": "B0203 密碼", "story": "只要觀察，不要觸碰設備。", "levels": [
+    {"step": 1, "clue": "找到黑板上那張粉紅色的紙，讀出分機號碼的最後一個數字。", "hints": ["在黑板上", "右上角", "看括號裡的分機"]},
+    {"step": 2, "clue": "窗邊角落高處的白色箱子，側面有幾條直的通風孔？", "hints": ["往窗邊看", "抬頭", "上下兩排加起來"]},
+    {"step": 3, "clue": "離開前，看前門外標示教室的牌子，最後一個數字是什麼？", "hints": ["在教室外", "前門旁的牆", "看教室編號"]},
+]}
+
+
+def plan_with(step, **changes):
+    plan = json.loads(json.dumps(GOOD_PLAN))
+    plan["levels"][step - 1].update(changes)
+    return plan
+
+
+# ---- 工具：候選物品 ---------------------------------------------------------
+def test_candidates_exclude_dynamic_unconfirmed_and_answerless():
+    ids = {c["object_id"] for c in build_candidates(SCENE)}
+    assert {"obj_01", "obj_02", "obj_07"} <= ids
+    assert "obj_08" not in ids   # 課程表：dynamic
+    assert "obj_11" not in ids   # 黑板：dynamic
+    assert "obj_16" not in ids   # 窗戶：未確認
+    assert "obj_05" not in ids   # 講桌：沒有可當答案的欄位
+
+
+def test_every_candidate_constraint_set_is_really_unique():
+    objects = {o["id"]: o for o in SCENE["objects"]}
+    confirmed = [o for o in SCENE["objects"] if o["confirmed"]]
+    for cand in build_candidates(SCENE):
+        for constraints in cand["unique_constraints"]:
+            matches = [o["id"] for o in confirmed
+                       if all(object_matches(o, k, v, objects) for k, v in constraints.items())]
+            assert matches == [cand["object_id"]], (cand["object_id"], constraints, matches)
+
+
+def test_candidates_do_not_reveal_answers():
+    text = json.dumps(build_candidates(SCENE), ensure_ascii=False)
+    assert "5036" not in text and '"answer"' not in text
+
+
+# ---- 主流程 ---------------------------------------------------------------
+def test_happy_path_two_calls_and_code_computes_answers():
+    llm = ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    result = generate(SCENE, llm)
+    assert result.passed, result.report.to_text()
+    assert result.api_calls == 2 and result.plan_revisions == 0
+    assert [lv["answer"] for lv in result.game["levels"]] == ["6", "16", "3"]
+    assert result.game["final_code"] == "6163"
+    assert result.game["status"] == "測試中" and result.game["approval"] == "待主持人核准"
+    assert "5036" not in llm.calls[0]["user"]          # 規劃階段看不到答案數值
+
+
+def test_reflection_fixes_only_the_failed_level():
+    bad = plan_with(2, constraints={"color": "白色"})                 # 白色物品不只一個
+    revised = plan_with(2, constraints={"region": "窗邊角落"})
+    revised["levels"][0]["object_id"] = "obj_06"                      # 模型偷改了已通過的第 1 關
+    llm = ScriptedLLM(bad, revised, GOOD_TEXT)
+    result = generate(SCENE, llm)
+    assert result.first_plan_codes == ["AMBIGUOUS_TARGET"]
+    assert result.plan_revisions == 1 and result.passed
+    assert result.game["levels"][0]["references"][0]["object_id"] == "obj_01"   # 第 1 關保留原樣
+    assert "第 2 關" in llm.calls[1]["user"] and "AMBIGUOUS_TARGET" in llm.calls[1]["user"]
+
+
+def test_no_reflection_keeps_the_error():
+    llm = ScriptedLLM(plan_with(2, constraints={"color": "白色"}), GOOD_TEXT)
+    result = generate(SCENE, llm, max_revisions=0)
+    assert result.mode == "pipeline_no_reflection"
+    assert not result.passed and "AMBIGUOUS_TARGET" in result.summary()["final_error_codes"]
+    assert result.api_calls == 2
+
+
+def test_dynamic_answer_is_caught_and_revised():
+    bad = plan_with(3, object_id="obj_08", constraints={"region": "前門外"},
+                    answer_field="text", transform="identity")
+    llm = ScriptedLLM(bad, GOOD_PLAN, GOOD_TEXT)
+    result = generate(SCENE, llm)
+    assert "DYNAMIC_ANSWER" in result.first_plan_codes and result.passed
+
+
+def test_invalid_json_is_retried_once():
+    llm = ScriptedLLM("我覺得可以這樣設計：第一關……", GOOD_PLAN, GOOD_TEXT)
+    result = generate(SCENE, llm)
+    assert result.passed and result.api_calls == 3
+    assert result.trace[0]["parsed"] is False
+
+
+def test_two_invalid_replies_stop_with_a_clear_error():
+    result = generate(SCENE, ScriptedLLM("不是 JSON", "還是不是"))
+    assert not result.passed and "合法 JSON" in result.error
+
+
+def test_missing_clue_triggers_one_rewrite():
+    partial = json.loads(json.dumps(GOOD_TEXT))
+    partial["levels"] = partial["levels"][:2]
+    llm = ScriptedLLM(GOOD_PLAN, partial, {"levels": [GOOD_TEXT["levels"][2]]})
+    result = generate(SCENE, llm)
+    assert result.passed and result.write_revisions == 1
+    assert "第 [3] 關" in llm.calls[2]["user"]
+
+
+def test_clue_containing_answer_is_rewritten():
+    leaky = json.loads(json.dumps(GOOD_TEXT))
+    leaky["levels"][1]["clue"] = "白色箱子上有 16 條通風孔，你數得到嗎？"
+    fixed = {"levels": [GOOD_TEXT["levels"][1]]}
+    result = generate(SCENE, ScriptedLLM(GOOD_PLAN, leaky, fixed))
+    assert result.passed and result.write_revisions == 1
+    assert "16" not in result.game["levels"][1]["clue"]
+
+
+def test_too_few_candidates():
+    tiny = json.loads(json.dumps(SCENE))
+    for obj in tiny["objects"]:
+        if obj["id"] not in {"obj_01", "obj_02"}:
+            obj["confirmed"] = False
+    result = generate(tiny, ScriptedLLM())
+    assert "不足 3 關" in result.error
+
+
+def test_trace_is_saved_without_secrets(tmp_path, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_this_must_not_appear")
+    result = generate(SCENE, ScriptedLLM(GOOD_PLAN, GOOD_TEXT))
+    path = result.save(tmp_path)
+    saved = path.read_text(encoding="utf-8")
+    assert "gsk_this_must_not_appear" not in saved
+    assert json.loads(saved)["summary"]["passed"] is True
+
+
+# ---- 對照組 ---------------------------------------------------------------
+def test_baseline_is_verified_and_errors_are_recorded():
+    game = {"title": "t", "story": "s", "final_code": "6153", "final_code_from": [1, 2, 3], "levels": [
+        {"step": 1, "clue": "粉紅色的紙", "references": [{"object_id": "obj_01", "constraints": {"color": "粉紅色"}}],
+         "actions": ["observe", "read"], "answer_type": "number", "answer": "6",
+         "answer_source": {"object_id": "obj_01", "field": "attributes.extension", "transform": "last_digit"},
+         "hints": ["h"]},
+        {"step": 2, "clue": "白色的東西", "references": [{"object_id": "obj_02", "constraints": {"color": "白色"}}],
+         "actions": ["observe", "count"], "answer_type": "number", "answer": "15",
+         "answer_source": {"object_id": "obj_02", "field": "attributes.vertical_vents", "transform": "identity"},
+         "hints": ["h"]},
+        {"step": 3, "clue": "門牌", "references": [{"object_id": "obj_07", "constraints": {"use": "標示教室"}}],
+         "actions": ["observe", "read"], "answer_type": "number", "answer": "3",
+         "answer_source": {"object_id": "obj_07", "field": "attributes.room", "transform": "last_digit"},
+         "hints": ["h"]}]}
+    result = generate_baseline(SCENE, ScriptedLLM(game))
+    codes = result.summary()["final_error_codes"]
+    assert not result.passed and result.api_calls == 1
+    assert {"AMBIGUOUS_TARGET", "ANSWER_MISMATCH"} <= set(codes)
+
+
+def test_parse_json_reply_accepts_code_fences():
+    assert parse_json_reply('好的：\n```json\n{"levels": []}\n```') == {"levels": []}
+    with pytest.raises(PlannerError):
+        parse_json_reply('{"levels": [}')
+
+
+# ---- 主持人核准與實驗統計 ---------------------------------------------------
+from roomquest.approve import approve
+from roomquest.experiment import summarise
+from roomquest.generate import run_once, save_outputs
+from roomquest.play import GameNotApproved, load_approved_game
+
+B0203_DIR = Path(__file__).resolve().parents[1] / "data" / "scenes" / "classroom-b0203"
+
+
+def make_scene_copy(tmp_path):
+    scene_dir = tmp_path / "classroom-b0203"
+    scene_dir.mkdir()
+    (scene_dir / "scene.json").write_text((B0203_DIR / "scene.json").read_text(encoding="utf-8"), encoding="utf-8")
+    return scene_dir
+
+
+def test_generated_game_needs_host_approval(tmp_path):
+    scene_dir = make_scene_copy(tmp_path)
+    result = run_once(SCENE, ScriptedLLM(GOOD_PLAN, GOOD_TEXT), "pipeline")
+    game_path, trace_path = save_outputs(result, scene_dir, tmp_path / "logs")
+    assert game_path.parent.name == "generated" and trace_path.exists()
+    with pytest.raises(GameNotApproved, match="尚未經主持人核准"):
+        load_approved_game(scene_dir / "scene.json", game_path)
+    assert load_approved_game(scene_dir / "scene.json", game_path, allow_unapproved=True)  # 主持人預覽
+    approve(game_path, "測試主持人")
+    assert load_approved_game(scene_dir / "scene.json", game_path)["approved_by"] == "測試主持人"
+
+
+def test_failed_game_cannot_be_approved(tmp_path):
+    scene_dir = make_scene_copy(tmp_path)
+    result = run_once(SCENE, ScriptedLLM(plan_with(2, constraints={"color": "白色"}), GOOD_TEXT), "no_reflection")
+    game_path, _ = save_outputs(result, scene_dir, tmp_path / "logs")
+    with pytest.raises(ValueError, match="不能核准"):
+        approve(game_path, "測試主持人")
+
+
+def test_experiment_summary_counts():
+    rows = [
+        {"mode_requested": "baseline", "passed": False, "first_plan_error_codes": ["ANSWER_MISMATCH"],
+         "final_error_codes": ["ANSWER_MISMATCH"], "api_calls": 1, "seconds": 2.0, "error": None},
+        {"mode_requested": "pipeline", "passed": True, "first_plan_error_codes": ["AMBIGUOUS_TARGET"],
+         "final_error_codes": [], "api_calls": 3, "seconds": 5.0, "error": None},
+        {"mode_requested": "pipeline", "passed": True, "first_plan_error_codes": [],
+         "final_error_codes": [], "api_calls": 2, "seconds": 4.0, "error": None},
+    ]
+    table = summarise(rows)
+    assert table["baseline"]["pass_rate"] == 0.0
+    assert table["pipeline"] == {**table["pipeline"], "runs": 2, "passed": 2, "pass_rate": 1.0,
+                                 "first_draft_with_errors": 1, "avg_api_calls": 2.5}

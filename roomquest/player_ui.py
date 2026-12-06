@@ -46,8 +46,13 @@ def _render(game: dict, state: dict, feedback: str = ""):
 
 
 def build_player_app(scene_path: str | Path, game_path: str | Path,
-                     log_dir: str | Path | None = "logs/plays", remote: bool = False) -> gr.Blocks:
-    game = load_approved_game(scene_path, game_path)  # 未通過驗證的遊戲會在這裡被拒絕
+                     log_dir: str | Path | None = "logs/plays", remote: bool = False,
+                     preview: bool = False) -> gr.Blocks:
+    """preview=True 是主持人預覽：可以開尚未核准的遊戲，紀錄不寫入玩家資料夾。"""
+    # 未通過驗證、或（非預覽時）尚未核准的遊戲會在這裡被拒絕
+    game = load_approved_game(scene_path, game_path, allow_unapproved=preview)
+    if preview:
+        log_dir = None
     photos = load_scene_photos(scene_path) if remote else []
     mode = "remote" if remote else "onsite"
     logger = PlayLogger(Path(log_dir) if log_dir else None)
@@ -66,6 +71,9 @@ def build_player_app(scene_path: str | Path, game_path: str | Path,
 
     with gr.Blocks(title=f"RoomQuest｜{game['title']}") as demo:
         gr.Markdown(f"# {game['title']}\n\n{game.get('story', '')}")
+        if preview:
+            gr.Markdown(f"> **主持人預覽**：核准狀態為「{game.get('approval', '已核准')}」。"
+                        "預覽不會寫入遊玩紀錄；確認沒問題後再核准，才能給玩家。")
         if remote:
             gr.Markdown("> **遠端示範模式**：你不在現場，請用下面的教室照片代替現場觀察。"
                         "實際遊戲時，玩家要在教室裡找答案，畫面不會有這些照片。")

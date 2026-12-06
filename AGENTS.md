@@ -17,13 +17,25 @@ RoomQuest 的可執行程式：場景資料 → AI 出題 → Python 驗證 → 
 roomquest/normalize.py   答案正規化
 roomquest/verifier.py    規則驗證與錯誤碼
 roomquest/play.py        玩家端遊戲邏輯（不含介面）
-roomquest/player_ui.py   Gradio 玩家介面
+roomquest/player_ui.py   Gradio 玩家介面（含主持人預覽、遠端示範模式）
+roomquest/planner.py     AI 出題：候選工具、兩階段規劃、驗證回饋
+roomquest/generate.py    產生遊戲的命令列入口
+roomquest/approve.py     主持人核准（核准前重新驗證）
+roomquest/experiment.py  三種出題方式的比較實驗
 app_player.py            啟動玩家模式
 data/scenes/<scene_id>/  scene.json + game.json
 tests/                   pytest
 notebooks/               Colab 入口（課程格式，一格一格附說明）
 logs/plays/              遊玩紀錄 JSONL
+logs/generations/        AI 生成過程（prompt、回覆、驗證結果）
+logs/experiments/        比較實驗結果
 ```
+
+## AI 出題的規則
+- 答案數值一律由程式依 `answer_source` 從場景資料計算，不採用模型給的答案。
+- 退回修改時只改失敗的關卡；已通過的關卡由程式保留原樣。
+- AI 生成的遊戲 `approval` 為「待主持人核准」，玩家端拒絕載入；核准只能透過 `roomquest.approve`。
+- 生成紀錄不得包含 API key；測試用假模型，不在測試裡呼叫真實 API。
 
 ## 新增場景
 1. 建立 `data/scenes/<scene_id>/`，`scene_id` 使用小寫英文與連字號。

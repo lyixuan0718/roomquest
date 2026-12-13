@@ -88,7 +88,7 @@ def test_hint_image_resets_on_next_level():
 
 def test_remote_mode_photos_and_logging(tmp_path):
     photos = load_scene_photos(B0203 / "scene.json")
-    assert len(photos) == 7 and all(Path(p).is_file() for p, _ in photos)
+    assert len(photos) == 10 and all(Path(p).is_file() for p, _ in photos)
     logger = PlayLogger(tmp_path)
     state = new_state("remote")
     state, message, ok = submit(GAME_B0203, state, "9", logger)

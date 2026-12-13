@@ -32,9 +32,21 @@
     {
       "file": "photos/07_outside_front_door.jpg",
       "caption": "前門外（課程表已模糊處理）"
+    },
+    {
+      "file": "photos/08_eraser_machine_closeup.jpg",
+      "caption": "近拍：前門旁的白色機器"
+    },
+    {
+      "file": "photos/09_podium_note_closeup.jpg",
+      "caption": "近拍：講桌上的紙條"
+    },
+    {
+      "file": "photos/10_access_point_closeup.jpg",
+      "caption": "近拍：黑板上方的白色裝置（資產編號已模糊處理）"
     }
   ],
-  "photo_processing": "2026-11-24 拍攝；縮圖至長邊 1600px、移除 EXIF；前門外的課程表已模糊處理。",
+  "photo_processing": "2026-11-24 拍攝；保留上傳時的最高解析度（2212×1659）、移除 EXIF；課程表與資產編號已模糊處理。粉紅公告的分機號碼在現有照片中不夠清楚，待補近拍。",
   "regions": [
     "黑板右上角",
     "黑板上方",

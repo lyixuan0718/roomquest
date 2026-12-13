@@ -64,7 +64,7 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 
 兩種模式的最後一層提示都是目標物品的局部照片（game.json 的 `hint_image`），讓玩家一定找得到。遊玩紀錄的 `mode` 欄位會區分兩種模式，分析時不要混在一起。
 
-照片放在 `data/scenes/<場景>/photos/`：縮圖至長邊 1600px、移除 EXIF；可能含個資的部分（如課程表）先模糊處理再提交。
+照片放在 `data/scenes/<場景>/photos/`：保留原始解析度（不縮圖，小字才看得清楚）、移除 EXIF；可能含個資的部分（如課程表）先模糊處理再提交。
 
 ## 資料格式
 

@@ -1,0 +1,17 @@
+{
+  "summary": {
+    "mode": "baseline",
+    "passed": false,
+    "api_calls": 1,
+    "plan_revisions": 0,
+    "write_revisions": 0,
+    "first_plan_error_codes": [],
+    "final_error_codes": [],
+    "final_warning_codes": [],
+    "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+    "seconds": 0.0
+  },
+  "game": null,
+  "report": null,
+  "trace": []
+}

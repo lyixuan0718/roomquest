@@ -1,0 +1,173 @@
+{
+  "scene_id": "classroom-b0203",
+  "model": "groq:openai/gpt-oss-120b",
+  "runs_per_mode": 3,
+  "remote": true,
+  "created": "2026-12-13T23:26:54+0000",
+  "by_mode": {
+    "pipeline": {
+      "runs": 3,
+      "passed": 1,
+      "pass_rate": 0.33,
+      "first_draft_with_errors": 0,
+      "avg_api_calls": 1.33,
+      "avg_seconds": 2.4,
+      "crashed": 2,
+      "first_draft_error_codes": {},
+      "final_error_codes": {}
+    },
+    "no_reflection": {
+      "runs": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "first_draft_with_errors": 0,
+      "avg_api_calls": 1.0,
+      "avg_seconds": 0.1,
+      "crashed": 3,
+      "first_draft_error_codes": {},
+      "final_error_codes": {}
+    },
+    "baseline": {
+      "runs": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "first_draft_with_errors": 0,
+      "avg_api_calls": 1.0,
+      "avg_seconds": 0.0,
+      "crashed": 3,
+      "first_draft_error_codes": {},
+      "final_error_codes": {}
+    }
+  },
+  "rows": [
+    {
+      "run": 1,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 6.9
+    },
+    {
+      "run": 1,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.1
+    },
+    {
+      "run": 1,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.0
+    },
+    {
+      "run": 2,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.1
+    },
+    {
+      "run": 2,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.1
+    },
+    {
+      "run": 2,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.0
+    },
+    {
+      "run": 3,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.1
+    },
+    {
+      "run": 3,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.1
+    },
+    {
+      "run": 3,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": "模型呼叫失敗（LLMError）。請稍後再試，或檢查 API key 與額度。",
+      "seconds": 0.0
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "game_id": "classroom-b0203-gen-20261213-232552",
+  "scene_id": "classroom-b0203",
+  "title": "偵探教室追蹤",
+  "status": "測試中",
+  "approval": "待主持人核准",
+  "story": "偵探們，教室裡隱藏線索，請仔細觀察、勿觸碰任何設備。只要觀察就能破解謎題。",
+  "levels": [
+    {
+      "step": 1,
+      "clue": "於黑板右上角，找出粉紅色的布告，觀察其檔案副檔名，讀最後一位數字。",
+      "references": [
+        {
+          "object_id": "obj_01",
+          "constraints": {
+            "color": "粉紅色"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "6",
+      "answer_source": {
+        "object_id": "obj_01",
+        "field": "attributes.extension",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "注意牆面上最顯眼的粉紅色紙張。",
+        "它貼在黑板的右上角，像是提醒事項。",
+        "這是粉紅色的公告紙，檔名有副檔名，讀最後一個數字。"
+      ]
+    },
+    {
+      "step": 2,
+      "clue": "在黑板上方的無線訊號盒子，觀察標籤，讀最後一位數字。",
+      "references": [
+        {
+          "object_id": "obj_04",
+          "constraints": {
+            "region": "黑板上方",
+            "use": "提供無線網路"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "5",
+      "answer_source": {
+        "object_id": "obj_04",
+        "field": "attributes.label",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "黑板上方有個小盒子，亮著指示燈。",
+        "它負責提供無線網路，標籤上寫著數字序列。",
+        "這是提供Wi‑Fi的裝置，標籤顯示5.2.5，取最後一個數字。"
+      ]
+    },
+    {
+      "step": 3,
+      "clue": "在前門外的深灰色門牌，找出教室編號，將所有數字依序組合。",
+      "references": [
+        {
+          "object_id": "obj_07",
+          "constraints": {
+            "color": "深灰色"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "0203",
+      "answer_source": {
+        "object_id": "obj_07",
+        "field": "attributes.room",
+        "transform": "digits"
+      },
+      "hints": [
+        "門口的金屬牌子呈深灰色。",
+        "牌面寫著教室代碼與英文說明。",
+        "深灰色門牌上寫著 B0203 CLASSROOM，取出 0203 的所有數字。"
+      ]
+    }
+  ],
+  "final_code": "650203",
+  "final_code_from": [
+    1,
+    2,
+    3
+  ],
+  "generated_by": {
+    "mode": "pipeline",
+    "model": "groq:openai/gpt-oss-120b",
+    "created": "2026-12-13T23:25:52+0000",
+    "theme": "偵探",
+    "remote_ready": true
+  }
+}

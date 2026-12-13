@@ -62,6 +62,13 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 | 現場模式 | `python app_player.py` | 只有線索，要在教室裡觀察 | 正式玩法 |
 | 遠端示範模式 | `python app_player.py --remote` | 線索＋教室照片 | 展演、錄影、不在現場時測試 |
 
+遠端示範模式有兩個額外保證：
+
+- **照片看得到才能出題**：scene.json 的 `photos[].shows` 標記每張照片看得清楚哪些物品的答案；遠端模式的遊戲若用到照片看不清楚的物品，驗證器回報 `REMOTE_NOT_VISIBLE`，玩家端拒絕載入。AI 出題時加 `--remote` 只會從這些物品選。
+- **照片可以自由放大**：點縮圖後，下方檢視器可放大到 400% 並拖曳；也可以在新分頁開原圖。
+
+**安全**：`launch(allowed_paths=...)` 只能開放 `photos/` 資料夾（用 `player_ui.media_paths()`）。開放整個場景資料夾會讓 `game.json` 的答案可從網址直接下載。
+
 兩種模式的最後一層提示都是目標物品的局部照片（game.json 的 `hint_image`），讓玩家一定找得到。遊玩紀錄的 `mode` 欄位會區分兩種模式，分析時不要混在一起。
 
 照片放在 `data/scenes/<場景>/photos/`：保留原始解析度（不縮圖，小字才看得清楚）、移除 EXIF；可能含個資的部分（如課程表）先模糊處理再提交。
@@ -111,6 +118,7 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 | `ANSWER_SOURCE_NOT_REFERENCED` | error | 線索沒有帶玩家找到答案所在的物品 |
 | `UNSAFE_ACTION` | error | 動作不在白名單、碰觸不可碰或危險物品 |
 | `FINAL_CODE_MISMATCH` | error | 最終密碼和各關答案組合不一致 |
+| `REMOTE_NOT_VISIBLE` | error | 只在遠端示範模式檢查：答案所在的物品在場景照片裡看不清楚 |
 | `MOVABLE_OBJECT` | warning | 物品可能被移動，開場前確認 |
 | `NAME_LEAK` / `ANSWER_IN_CLUE` | warning | 線索直接寫出物品名稱或答案 |
 

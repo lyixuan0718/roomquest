@@ -21,7 +21,8 @@ def approve(game_path: str | Path, approver: str, scene_path: str | Path | None 
         base = game_path.parent.parent if game_path.parent.name == "generated" else game_path.parent
         scene_path = base / "scene.json"
     game = load_json(game_path)
-    report = verify(load_json(scene_path), game)
+    remote = bool(game.get("generated_by", {}).get("remote_ready"))
+    report = verify(load_json(scene_path), game, remote=remote)
     if not report.passed:
         raise ValueError("驗證沒有通過，不能核准：\n" + report.to_text())
     game["approval"] = APPROVED

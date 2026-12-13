@@ -53,3 +53,36 @@ def test_b0203_course_schedule_is_dynamic():
     game["levels"][2]["references"] = [{"object_id": "obj_08", "constraints": {"category": "課程表"}}]
     game["levels"][2]["answer_source"] = {"object_id": "obj_08", "field": "text", "transform": "identity"}
     assert "DYNAMIC_ANSWER" in [i.code for i in verify(scene, game).errors]
+
+
+# ---- 遠端示範模式：答案必須在照片裡看得清楚 ---------------------------------
+def network_jack_level(game):
+    game["levels"][2]["references"] = [{"object_id": "obj_14", "constraints": {"region": "黑板下方"}}]
+    game["levels"][2]["answer_source"] = {"object_id": "obj_14", "field": "attributes.labels", "transform": "last_digit"}
+    game["levels"][2]["clue"] = "黑板下方的面板上有兩個數字，最後一個是多少？"
+    return game
+
+
+def test_b0203_game_is_remote_ready():
+    scene, game = load_b0203()
+    assert verify(scene, game, remote=True).passed
+
+
+def test_object_missing_from_photos_fails_only_in_remote_mode():
+    scene, game = load_b0203()
+    game = network_jack_level(game)
+    for photo in scene["photos"]:
+        photo["shows"] = [o for o in photo["shows"] if o != "obj_14"]   # 假設沒有黑板下方近拍
+    assert verify(scene, game).passed                                    # 現場玩沒問題
+    assert "REMOTE_NOT_VISIBLE" in [i.code for i in verify(scene, game, remote=True).errors]
+
+
+def test_board_bottom_closeup_makes_network_jack_remote_ready():
+    scene, game = load_b0203()
+    assert verify(scene, network_jack_level(game), remote=True).passed
+
+
+def test_photo_marking_unknown_object():
+    scene, game = load_b0203()
+    scene["photos"][0]["shows"] = ["obj_99"]
+    assert "UNKNOWN_OBJECT" in [i.code for i in verify(scene, game).errors]

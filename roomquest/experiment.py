@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runs", type=int, default=5, help="每種方式跑幾次")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--remote", action="store_true", help="遠端示範模式：只用照片看得清楚的物品")
     parser.add_argument("--sleep", type=float, default=3.0, help="每次之間暫停幾秒，避免免費額度限流")
     args = parser.parse_args(argv)
 
@@ -63,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = []
     for i in range(args.runs):
         for mode in args.modes:
-            result = run_once(scene, llm, mode, model=args.model)
+            result = run_once(scene, llm, mode, model=args.model, remote=args.remote)
             result.save(out_dir / mode)
             row = {"run": i + 1, "mode_requested": mode, **result.summary()}
             rows.append(row)
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
                   f"calls={row['api_calls']} first={row['first_plan_error_codes']} final={row['final_error_codes']}"
                   + (f" error={row['error']}" if row["error"] else ""))
             time.sleep(args.sleep)
-    summary = {"scene_id": scene["scene_id"], "model": args.model, "runs_per_mode": args.runs,
+    summary = {"scene_id": scene["scene_id"], "model": args.model, "runs_per_mode": args.runs, "remote": args.remote,
                "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "by_mode": summarise(rows), "rows": rows}
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

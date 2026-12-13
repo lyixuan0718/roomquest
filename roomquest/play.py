@@ -39,10 +39,11 @@ def is_approved(game: dict[str, Any]) -> bool:
 
 
 def load_approved_game(scene_path: str | Path, game_path: str | Path,
-                       allow_unapproved: bool = False) -> dict[str, Any]:
-    """載入給玩家的遊戲：必須通過驗證，且經主持人核准（主持人預覽時 allow_unapproved=True）。"""
+                       allow_unapproved: bool = False, remote: bool = False) -> dict[str, Any]:
+    """載入給玩家的遊戲：必須通過驗證，且經主持人核准（主持人預覽時 allow_unapproved=True）。
+    remote=True（遠端示範模式）時，每一關的答案都必須在場景照片裡看得清楚。"""
     scene, game = load_json(scene_path), load_json(game_path)
-    report = verify(scene, game)
+    report = verify(scene, game, remote=remote)
     if not report.passed:
         raise GameNotApproved(report.to_text())
     if not allow_unapproved and not is_approved(game):

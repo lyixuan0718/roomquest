@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
+from urllib.parse import quote
 
 import gradio as gr
 
@@ -45,12 +47,36 @@ def _render(game: dict, state: dict, feedback: str = ""):
     )
 
 
+def media_paths(scene_path: str | Path) -> list[str]:
+    """launch(allowed_paths=...) 只能開放照片資料夾。
+    開放整個場景資料夾會讓 game.json（含答案）可以從網址直接下載。"""
+    return [str((Path(scene_path).resolve().parent / "photos"))]
+
+
+def photo_viewer_html(photos: list[tuple[str, str]], index: int, zoom: int) -> str:
+    """可自由放大、拖曳的照片檢視器。圖片用原始解析度，由 Gradio 的檔案路徑提供。"""
+    if not photos:
+        return ""
+    index = max(0, min(int(index or 0), len(photos) - 1))
+    path, caption = photos[index]
+    url = "/gradio_api/file=" + quote(path)
+    zoom = max(100, min(int(zoom or 100), 400))
+    return (
+        f'<div class="rq-viewer" style="overflow:auto;max-height:75vh;border:1px solid #d0d0d0;border-radius:8px;'
+        f'-webkit-overflow-scrolling:touch;background:#f6f6f6">'
+        f'<img src="{url}" alt="{html.escape(caption)}" '
+        f'style="width:{zoom}%;max-width:none;height:auto;display:block"></div>'
+        f'<p style="margin-top:6px;font-size:0.9em">{html.escape(caption)}｜放大後用捲軸或觸控板拖曳畫面｜'
+        f'<a href="{url}" target="_blank" rel="noopener">在新分頁開啟原圖</a>（可用瀏覽器自由縮放）</p>'
+    )
+
+
 def build_player_app(scene_path: str | Path, game_path: str | Path,
                      log_dir: str | Path | None = "logs/plays", remote: bool = False,
                      preview: bool = False) -> gr.Blocks:
     """preview=True 是主持人預覽：可以開尚未核准的遊戲，紀錄不寫入玩家資料夾。"""
     # 未通過驗證、或（非預覽時）尚未核准的遊戲會在這裡被拒絕
-    game = load_approved_game(scene_path, game_path, allow_unapproved=preview)
+    game = load_approved_game(scene_path, game_path, allow_unapproved=preview, remote=remote)
     if preview:
         log_dir = None
     photos = load_scene_photos(scene_path) if remote else []
@@ -77,9 +103,21 @@ def build_player_app(scene_path: str | Path, game_path: str | Path,
         if remote:
             gr.Markdown("> **遠端示範模式**：你不在現場，請用下面的教室照片代替現場觀察。"
                         "實際遊戲時，玩家要在教室裡找答案，畫面不會有這些照片。")
-            with gr.Accordion("教室照片（點照片可以放大）", open=True):
-                gr.Gallery(value=photos, columns=2, height="auto", object_fit="contain",
-                           show_label=False, allow_preview=True)
+            with gr.Accordion("教室照片（點一張照片，下方會放大顯示）", open=True):
+                gallery = gr.Gallery(value=photos, columns=3, height="auto", object_fit="contain",
+                                     show_label=False, allow_preview=False)
+                with gr.Row():
+                    photo_pick = gr.Dropdown(choices=[(cap or f"照片 {i + 1}", i) for i, (_, cap) in enumerate(photos)],
+                                             value=0, label="檢視哪一張", scale=3)
+                    zoom = gr.Slider(100, 400, value=100, step=25, label="放大倍率（%）", scale=2)
+                viewer = gr.HTML(photo_viewer_html(photos, 0, 100))
+
+            def pick_from_gallery(evt: gr.SelectData):
+                return gr.update(value=evt.index)
+
+            gallery.select(pick_from_gallery, outputs=photo_pick)
+            photo_pick.change(lambda i, z: photo_viewer_html(photos, i, z), inputs=[photo_pick, zoom], outputs=viewer)
+            zoom.change(lambda i, z: photo_viewer_html(photos, i, z), inputs=[photo_pick, zoom], outputs=viewer)
         state = gr.State()
         progress = gr.Markdown()
         clue = gr.Markdown()

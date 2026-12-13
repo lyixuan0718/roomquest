@@ -88,7 +88,7 @@ def test_hint_image_resets_on_next_level():
 
 def test_remote_mode_photos_and_logging(tmp_path):
     photos = load_scene_photos(B0203 / "scene.json")
-    assert len(photos) == 10 and all(Path(p).is_file() for p, _ in photos)
+    assert len(photos) == 12 and all(Path(p).is_file() for p, _ in photos)
     logger = PlayLogger(tmp_path)
     state = new_state("remote")
     state, message, ok = submit(GAME_B0203, state, "9", logger)
@@ -116,3 +116,27 @@ def test_full_b0203_playthrough():
         assert ok, msg
     state, msg, ok = submit(GAME_B0203, state, "6163")
     assert ok and state["phase"] == "done"
+
+
+def test_remote_player_refuses_game_not_visible_in_photos(tmp_path):
+    scene = json.loads((B0203 / "scene.json").read_text(encoding="utf-8"))
+    for photo in scene["photos"]:
+        photo["shows"] = [o for o in photo["shows"] if o != "obj_07"]   # 門牌照片拿掉
+    scene_path = tmp_path / "scene.json"
+    scene_path.write_text(json.dumps(scene, ensure_ascii=False), encoding="utf-8")
+    game_path = tmp_path / "game.json"
+    game = json.loads((B0203 / "game.json").read_text(encoding="utf-8"))
+    for level in game["levels"]:
+        level.pop("hint_image", None)
+    game_path.write_text(json.dumps(game, ensure_ascii=False), encoding="utf-8")
+    assert load_approved_game(scene_path, game_path)                    # 現場模式可以
+    with pytest.raises(GameNotApproved, match="REMOTE_NOT_VISIBLE"):
+        load_approved_game(scene_path, game_path, remote=True)
+
+
+def test_only_photos_folder_is_served():
+    """開放整個場景資料夾會讓 game.json（含答案）可從網址下載。"""
+    from roomquest.player_ui import media_paths
+    paths = [Path(p) for p in media_paths(B0203 / "scene.json")]
+    assert paths == [(B0203 / "photos").resolve()]
+    assert not any((B0203 / "game.json").resolve().is_relative_to(p) for p in paths)

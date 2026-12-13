@@ -240,3 +240,26 @@ def test_experiment_summary_counts():
     assert table["baseline"]["pass_rate"] == 0.0
     assert table["pipeline"] == {**table["pipeline"], "runs": 2, "passed": 2, "pass_rate": 1.0,
                                  "first_draft_with_errors": 1, "avg_api_calls": 2.5}
+
+
+# ---- 遠端示範模式 -----------------------------------------------------------
+def scene_without_jack_photo():
+    scene = json.loads(json.dumps(SCENE))
+    for photo in scene["photos"]:
+        photo["shows"] = [o for o in photo["shows"] if o != "obj_14"]
+    return scene
+
+
+def test_remote_candidates_only_use_visible_objects():
+    scene = scene_without_jack_photo()
+    assert "obj_14" in {c["object_id"] for c in build_candidates(scene)}
+    assert "obj_14" not in {c["object_id"] for c in build_candidates(scene, remote=True)}
+
+
+def test_remote_generation_rejects_invisible_answer():
+    scene = scene_without_jack_photo()
+    bad = plan_with(3, object_id="obj_14", constraints={"region": "黑板下方"},
+                    answer_field="attributes.labels", transform="last_digit")
+    result = generate(scene, ScriptedLLM(bad, GOOD_PLAN, GOOD_TEXT), remote=True)
+    assert "REMOTE_NOT_VISIBLE" in result.first_plan_codes and result.passed
+    assert result.game["generated_by"]["remote_ready"] is True

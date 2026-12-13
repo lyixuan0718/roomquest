@@ -7,43 +7,83 @@
   "photos": [
     {
       "file": "photos/01_front_wall.jpg",
-      "caption": "黑板牆：前門、黑板、黑板上方"
+      "caption": "黑板牆：前門、黑板、黑板上方",
+      "shows": []
     },
     {
       "file": "photos/02_window_wall.jpg",
-      "caption": "窗邊牆：講桌、窗戶、角落的白色箱子"
+      "caption": "窗邊牆：講桌、窗戶、角落的白色箱子",
+      "shows": []
     },
     {
       "file": "photos/03_board_right_corner.jpg",
-      "caption": "黑板右側與窗邊角落"
+      "caption": "黑板右側與窗邊角落",
+      "shows": [
+        "obj_01",
+        "obj_02"
+      ]
     },
     {
       "file": "photos/04_front_door.jpg",
-      "caption": "前門與黑板左側"
+      "caption": "前門與黑板左側",
+      "shows": []
     },
     {
       "file": "photos/05_above_board.jpg",
-      "caption": "黑板上方"
+      "caption": "黑板上方",
+      "shows": [
+        "obj_10"
+      ]
     },
     {
       "file": "photos/06_podium.jpg",
-      "caption": "講桌"
+      "caption": "講桌",
+      "shows": [
+        "obj_15"
+      ]
     },
     {
       "file": "photos/07_outside_front_door.jpg",
-      "caption": "前門外（課程表已模糊處理）"
+      "caption": "前門外（課程表已模糊處理）",
+      "shows": [
+        "obj_07"
+      ]
     },
     {
       "file": "photos/08_eraser_machine_closeup.jpg",
-      "caption": "近拍：前門旁的白色機器"
+      "caption": "近拍：前門旁的白色機器",
+      "shows": [
+        "obj_03"
+      ]
     },
     {
       "file": "photos/09_podium_note_closeup.jpg",
-      "caption": "近拍：講桌上的紙條"
+      "caption": "近拍：講桌上的紙條",
+      "shows": [
+        "obj_06",
+        "obj_15"
+      ]
     },
     {
       "file": "photos/10_access_point_closeup.jpg",
-      "caption": "近拍：黑板上方的白色裝置（資產編號已模糊處理）"
+      "caption": "近拍：黑板上方的白色裝置（資產編號已模糊處理）",
+      "shows": [
+        "obj_04"
+      ]
+    },
+    {
+      "file": "photos/11_board_bottom_closeup.jpg",
+      "caption": "近拍：黑板下方（插座與網路孔）",
+      "shows": [
+        "obj_14"
+      ]
+    },
+    {
+      "file": "photos/12_projector_closeup.jpg",
+      "caption": "近拍：天花板上的投影機",
+      "shows": [
+        "obj_09"
+      ]
     }
   ],
   "photo_processing": "2026-11-24 拍攝；保留上傳時的最高解析度（2212×1659）、移除 EXIF；課程表與資產編號已模糊處理。黑板右側角落照於 2026-12-13 以較清楚的版本替換，分機號碼可辨識。",
@@ -425,5 +465,6 @@
       "photo_reading": "5 扇",
       "host_confirmed": "尚未確認"
     }
-  ]
+  ],
+  "photo_visibility_note": "photos[].shows 列出在該照片中「答案看得清楚」的物品；遠端示範模式只能用這些物品出題。目前由開發者依照片判讀，待主持人確認。"
 }

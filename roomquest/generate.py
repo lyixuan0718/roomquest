@@ -23,11 +23,11 @@ MODES = ("pipeline", "no_reflection", "baseline")
 
 
 def run_once(scene: dict, llm, mode: str, n_levels: int = 3, theme: str | None = None,
-             model: str = DEFAULT_MODEL) -> GenerationResult:
+             model: str = DEFAULT_MODEL, remote: bool = False) -> GenerationResult:
     if mode == "baseline":
-        return generate_baseline(scene, llm, n_levels, model_name=model)
+        return generate_baseline(scene, llm, n_levels, model_name=model, remote=remote)
     return generate(scene, llm, n_levels, max_revisions=0 if mode == "no_reflection" else 2,
-                    theme=theme, model_name=model)
+                    theme=theme, model_name=model, remote=remote)
 
 
 def save_outputs(result: GenerationResult, scene_dir: Path, log_dir: Path) -> tuple[Path | None, Path]:
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--theme", default=None, help="遊戲主題，例如「偵探」「尋寶」")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--log-dir", default="logs/generations")
+    parser.add_argument("--remote", action="store_true", help="只用照片看得清楚的物品出題（遠端示範模式用）")
     args = parser.parse_args(argv)
 
     scene_dir = Path(args.scene_dir)
@@ -57,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         print(exc)
         return 2
     result = run_once(load_json(scene_dir / "scene.json"), llm, args.mode,
-                      args.levels, args.theme, args.model)
+                      args.levels, args.theme, args.model, remote=args.remote)
     game_path, trace_path = save_outputs(result, scene_dir, Path(args.log_dir))
     print(json.dumps(result.summary(), ensure_ascii=False, indent=2))
     if result.report:

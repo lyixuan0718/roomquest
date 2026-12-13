@@ -170,7 +170,16 @@ def check_scene(scene: Any, report: Report) -> dict[str, dict]:
                 report.add("SCHEMA_ERROR", f"物品 {obj['id']} 的關係類型 {rel.get('type')!r} 不在允許清單。")
             if rel.get("object") not in objects:
                 report.add("UNKNOWN_OBJECT", f"物品 {obj['id']} 的關係指向不存在的物品 {rel.get('object')!r}。")
+    for photo in scene.get("photos", []) or []:
+        for obj_id in photo.get("shows", []) or []:
+            if obj_id not in objects:
+                report.add("UNKNOWN_OBJECT", f"照片 {photo.get('file')} 標記看得到不存在的物品 {obj_id!r}。")
     return objects
+
+
+def visible_in_photos(scene: dict[str, Any]) -> set[str]:
+    """遠端示範模式：答案在照片裡看得清楚的物品。"""
+    return {obj_id for photo in scene.get("photos", []) or [] for obj_id in photo.get("shows", []) or []}
 
 
 # ---- 關卡檢查 -------------------------------------------------------------
@@ -338,7 +347,8 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
 
 
 # ---- 主程式 ---------------------------------------------------------------
-def verify(scene: Any, game: Any) -> Report:
+def verify(scene: Any, game: Any, remote: bool = False) -> Report:
+    """remote=True 時多檢查一項：答案所在的物品必須在某張場景照片裡看得清楚。"""
     report = Report()
     objects = check_scene(scene, report)
     if not isinstance(game, dict) or not isinstance(game.get("levels"), list) or not game["levels"]:
@@ -360,6 +370,11 @@ def verify(scene: Any, game: Any) -> Report:
         check_answer(level, step, objects, report)
         check_safety(level, step, objects, report)
         check_wording(level, step, objects, report)
+        if remote:
+            obj_id = level["answer_source"].get("object_id")
+            if obj_id in objects and obj_id not in visible_in_photos(scene):
+                report.add("REMOTE_NOT_VISIBLE", f"遠端模式的照片裡看不清楚「{objects[obj_id]['name']}」的答案；"
+                           "請改用照片看得清楚的物品，或補拍近拍並在 photos 的 shows 標記。", step=step, object_id=obj_id)
         answers[step] = level["answer"]
 
     code_from = game.get("final_code_from")
@@ -375,15 +390,16 @@ def verify(scene: Any, game: Any) -> Report:
     return report
 
 
-def verify_files(scene_path: str | Path, game_path: str | Path) -> Report:
-    return verify(load_json(scene_path), load_json(game_path))
+def verify_files(scene_path: str | Path, game_path: str | Path, remote: bool = False) -> Report:
+    return verify(load_json(scene_path), load_json(game_path), remote=remote)
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
-        print("用法：python -m roomquest.verifier <scene.json> <game.json>")
+    args = [a for a in argv[1:] if a != "--remote"]
+    if len(args) != 2:
+        print("用法：python -m roomquest.verifier <scene.json> <game.json> [--remote]")
         return 2
-    report = verify_files(argv[1], argv[2])
+    report = verify_files(args[0], args[1], remote="--remote" in argv)
     print(report.to_text())
     return 0 if report.passed else 1
 

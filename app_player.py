@@ -9,7 +9,7 @@
 import argparse
 from pathlib import Path
 
-from roomquest.player_ui import build_player_app
+from roomquest.player_ui import build_player_app, media_paths
 
 parser = argparse.ArgumentParser(description="RoomQuest 玩家模式")
 parser.add_argument("--scene-dir", default="data/scenes/classroom-b0203", help="包含 scene.json 與 game.json 的資料夾")
@@ -24,4 +24,4 @@ args = parser.parse_args()
 scene_dir = Path(args.scene_dir)
 demo = build_player_app(scene_dir / "scene.json", scene_dir / args.game, args.log_dir,
                         remote=args.remote, preview=args.preview)
-demo.launch(server_port=args.port, share=args.share, allowed_paths=[str(scene_dir.resolve())])
+demo.launch(server_port=args.port, share=args.share, allowed_paths=media_paths(scene_dir / "scene.json"))

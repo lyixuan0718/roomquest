@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from .verifier import Report, apply_transform, get_field, object_matches, verify
+from .verifier import Report, apply_transform, get_field, object_matches, verify, visible_in_photos
 
 DEFAULT_MODEL = "groq:openai/gpt-oss-120b"
 SAFE_ACTIONS = ["observe", "count", "read"]
@@ -140,13 +140,15 @@ def _unique_constraint_sets(obj: dict[str, Any], confirmed: list[dict], objects:
     return found[:limit]
 
 
-def build_candidates(scene: dict[str, Any]) -> list[dict[str, Any]]:
-    """可出題的物品：已確認、內容不會變動、至少一組條件能唯一指認、至少一個答案欄位。"""
+def build_candidates(scene: dict[str, Any], remote: bool = False) -> list[dict[str, Any]]:
+    """可出題的物品：已確認、內容不會變動、至少一組條件能唯一指認、至少一個答案欄位。
+    remote=True（遠端示範模式）時，只留答案在場景照片裡看得清楚的物品。"""
     objects = {o["id"]: o for o in scene["objects"]}
     confirmed = [o for o in scene["objects"] if o.get("confirmed")]
+    visible = visible_in_photos(scene) if remote else None
     candidates = []
     for obj in confirmed:
-        if obj.get("dynamic"):
+        if obj.get("dynamic") or (visible is not None and obj["id"] not in visible):
             continue
         sources = _answer_sources(obj)
         constraint_sets = _unique_constraint_sets(obj, confirmed, objects)
@@ -341,17 +343,19 @@ def _apply_texts(reply: dict[str, Any], steps: list[int], texts: dict[int, dict[
 
 # ---- 主流程 ---------------------------------------------------------------
 def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: int = 2,
-             theme: str | None = None, model_name: str | None = None) -> GenerationResult:
-    """AI 出題、程式驗題。max_revisions=0 即「沒有 Reflection」的對照組。"""
+             theme: str | None = None, model_name: str | None = None, remote: bool = False) -> GenerationResult:
+    """AI 出題、程式驗題。max_revisions=0 即「沒有 Reflection」的對照組。
+    remote=True 時，只用照片看得清楚的物品出題，驗證也加上照片檢查。"""
     mode = "pipeline" if max_revisions > 0 else "pipeline_no_reflection"
     result = GenerationResult(game=None, report=None, mode=mode)
     started = time.time()
     session = _Session(llm, result)
     meta = {"game_id": f"{scene['scene_id']}-gen-{time.strftime('%Y%m%d-%H%M%S')}",
             "generated_by": {"mode": mode, "model": model_name or getattr(llm, "model", "unknown"),
-                             "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "theme": theme}}
+                             "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "theme": theme,
+                             "remote_ready": remote}}
     try:
-        candidates = build_candidates(scene)
+        candidates = build_candidates(scene, remote=remote)
         if len(candidates) < n_levels:
             raise PlannerError(f"可出題的物品只有 {len(candidates)} 個，不足 {n_levels} 關；請主持人補充或確認更多物品。")
         candidate_json = json.dumps(candidates, ensure_ascii=False, indent=1)
@@ -361,7 +365,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
 
         # 第一階段：規劃，並在寫字之前先驗證
         plan_levels = _plan_levels(session.ask_json("plan", SYSTEM_PLAN, context, 0.7))[:n_levels]
-        report = verify(scene, build_game(scene, plan_levels, {}, meta))
+        report = verify(scene, build_game(scene, plan_levels, {}, meta), remote=remote)
         result.first_plan_codes = [i.code for i in report.errors]
         while not report.passed and result.plan_revisions < max_revisions:
             failed = report.failed_steps() or list(range(1, len(plan_levels) + 1))
@@ -373,7 +377,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
             plan_levels = [revised_by_step.get(s, plan_levels[s - 1]) if s in failed else plan_levels[s - 1]
                            for s in range(1, len(plan_levels) + 1)]
             result.plan_revisions += 1
-            report = verify(scene, build_game(scene, plan_levels, {}, meta))
+            report = verify(scene, build_game(scene, plan_levels, {}, meta), remote=remote)
         result.trace.append({"stage": "plan_verified", "passed": report.passed, "report": report.to_dict(),
                              "plan": plan_levels})
 
@@ -387,7 +391,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
         meta["story"] = str(written.get("story") or "")
         missing = _apply_texts(written, steps, texts)
         game = build_game(scene, plan_levels, texts, meta)
-        report = verify(scene, game)
+        report = verify(scene, game, remote=remote)
 
         # 文字回饋：缺漏、驗證錯誤、或線索寫出答案時，退回一次
         needs_rewrite = sorted(set(missing) | set(report.failed_steps())
@@ -402,7 +406,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
             _apply_texts(rewritten, needs_rewrite, texts)
             result.write_revisions += 1
             game = build_game(scene, plan_levels, texts, meta)
-            report = verify(scene, game)
+            report = verify(scene, game, remote=remote)
         result.game, result.report = game, report
     except PlannerError as exc:
         result.error = str(exc)
@@ -411,7 +415,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
 
 
 def generate_baseline(scene: dict[str, Any], llm: LLM, n_levels: int = 3,
-                      model_name: str | None = None) -> GenerationResult:
+                      model_name: str | None = None, remote: bool = False) -> GenerationResult:
     """對照組：把整個場景交給模型，一次寫出完整 game.json；沒有候選工具、沒有程式回饋。"""
     result = GenerationResult(game=None, report=None, mode="baseline")
     started = time.time()
@@ -419,7 +423,10 @@ def generate_baseline(scene: dict[str, Any], llm: LLM, n_levels: int = 3,
     visible = {"scene_id": scene["scene_id"], "title": scene.get("title"), "play_area": scene.get("play_area"),
                "objects": [{k: v for k, v in o.items() if k != "confirmed"} | {"confirmed": o.get("confirmed")}
                            for o in scene["objects"]]}
-    user = (f"請設計 {n_levels} 關。只能使用 confirmed 為 true 的物品；dynamic 為 true 的物品內容會變動，不能當答案。\n"
+    if remote:
+        visible["photos"] = scene.get("photos", [])
+    note = "玩家不在現場，只能看照片；答案所在的物品必須出現在某張照片的 shows 裡。\n" if remote else ""
+    user = (f"請設計 {n_levels} 關。只能使用 confirmed 為 true 的物品；dynamic 為 true 的物品內容會變動，不能當答案。\n{note}"
             f"場景資料：\n{json.dumps(visible, ensure_ascii=False, indent=1)}")
     try:
         game = session.ask_json("baseline", SYSTEM_BASELINE, user, 0.7)
@@ -427,8 +434,8 @@ def generate_baseline(scene: dict[str, Any], llm: LLM, n_levels: int = 3,
         game["game_id"] = f"{scene['scene_id']}-baseline-{time.strftime('%Y%m%d-%H%M%S')}"
         game["scene_id"] = scene["scene_id"]
         game["generated_by"] = {"mode": "baseline", "model": model_name or getattr(llm, "model", "unknown"),
-                                "created": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
-        result.game, result.report = game, verify(scene, game)
+                                "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "remote_ready": remote}
+        result.game, result.report = game, verify(scene, game, remote=remote)
         result.first_plan_codes = [i.code for i in result.report.errors]
     except PlannerError as exc:
         result.error = str(exc)

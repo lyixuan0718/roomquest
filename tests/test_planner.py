@@ -265,7 +265,7 @@ def test_remote_generation_rejects_invisible_answer():
     assert result.game["generated_by"]["remote_ready"] is True
 
 
-# ---- 2026-12-13 Colab 實測後的修正 -------------------------------------------
+# ---- 2026-12-14 Colab 實測後的修正 -------------------------------------------
 from roomquest.planner import call_with_retry
 from roomquest.verifier import verify
 

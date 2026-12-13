@@ -123,7 +123,10 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.extension": "公告最後括號裡的分機號碼"
+      }
     },
     {
       "id": "obj_02",
@@ -145,7 +148,11 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.vertical_vents": "箱子側面「直的」通風孔總數（上下兩排加起來）",
+        "attributes.horizontal_vents": "箱子側面「橫的」通風孔總數"
+      }
     },
     {
       "id": "obj_03",
@@ -166,7 +173,11 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.brand": "機器正面的品牌名稱",
+        "attributes.model": "品牌下方的型號"
+      }
     },
     {
       "id": "obj_04",
@@ -187,7 +198,12 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.brand": "裝置正面的品牌字",
+        "attributes.label": "裝置正面手寫標籤上的數字",
+        "text": "裝置正面手寫標籤上的數字"
+      }
     },
     {
       "id": "obj_05",
@@ -230,7 +246,10 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.extension": "紙條最後「教具室 ext.」後面的分機號碼"
+      }
     },
     {
       "id": "obj_07",
@@ -250,7 +269,10 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.room": "門牌上的教室編號"
+      }
     },
     {
       "id": "obj_08",
@@ -288,7 +310,11 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.brand": "投影機上的品牌字",
+        "text": "投影機上的品牌字"
+      }
     },
     {
       "id": "obj_10",
@@ -308,7 +334,11 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.brand": "布幕盒右側的品牌字",
+        "text": "布幕盒右側的品牌字"
+      }
     },
     {
       "id": "obj_11",
@@ -382,7 +412,11 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.labels": "網路孔上方標示的數字",
+        "text": "網路孔上方標示的數字"
+      }
     },
     {
       "id": "obj_15",
@@ -407,7 +441,11 @@
       "touchable": false,
       "movable": true,
       "dynamic": false,
-      "confirmed": true
+      "confirmed": true,
+      "answer_labels": {
+        "attributes.brand": "滑鼠上的品牌字",
+        "text": "滑鼠上的品牌字"
+      }
     },
     {
       "id": "obj_16",
@@ -466,5 +504,6 @@
       "host_confirmed": "尚未確認"
     }
   ],
-  "photo_visibility_note": "photos[].shows 列出在該照片中「答案看得清楚」的物品；遠端示範模式只能用這些物品出題。目前由開發者依照片判讀，待主持人確認。"
+  "photo_visibility_note": "photos[].shows 列出在該照片中「答案看得清楚」的物品；遠端示範模式只能用這些物品出題。目前由開發者依照片判讀，待主持人確認。",
+  "answer_labels_note": "objects[].answer_labels 是主持人寫的中文說明，AI 出題時用它描述要讀什麼，避免把英文欄位名稱誤譯（例如把 extension 翻成「副檔名」）。"
 }

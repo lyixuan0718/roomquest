@@ -55,6 +55,10 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 
 每次生成的 prompt、模型回覆與驗證結果都存在 `logs/generations/`，比較實驗存在 `logs/experiments/`。
 
+- 每個物品的 `answer_labels` 是主持人寫的中文說明（例如「公告最後括號裡的分機號碼」），AI 只看到這些說明，不會看到英文欄位名稱。
+- 遇到 Groq 限流會自動等待後重試；比較實驗預設每次間隔 20 秒，統計時把「沒跑起來」和「未通過」分開。
+- 實測發現與修正紀錄：[docs/findings-2026-12-13.md](docs/findings-2026-12-13.md)
+
 ## 遊玩模式
 
 | 模式 | 啟動方式 | 玩家看到什麼 | 用途 |
@@ -118,6 +122,7 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 | `ANSWER_SOURCE_NOT_REFERENCED` | error | 線索沒有帶玩家找到答案所在的物品 |
 | `UNSAFE_ACTION` | error | 動作不在白名單、碰觸不可碰或危險物品 |
 | `FINAL_CODE_MISMATCH` | error | 最終密碼和各關答案組合不一致 |
+| `JARGON_IN_TEXT` | error | 線索或提示出現程式用語（欄位名稱、物品 id、snake_case、「欄位」「屬性」），玩家看不懂 |
 | `REMOTE_NOT_VISIBLE` | error | 只在遠端示範模式檢查：答案所在的物品在場景照片裡看不清楚 |
 | `MOVABLE_OBJECT` | warning | 物品可能被移動，開場前確認 |
 | `NAME_LEAK` / `ANSWER_IN_CLUE` | warning | 線索直接寫出物品名稱或答案 |

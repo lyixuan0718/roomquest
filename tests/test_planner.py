@@ -263,3 +263,85 @@ def test_remote_generation_rejects_invisible_answer():
     result = generate(scene, ScriptedLLM(bad, GOOD_PLAN, GOOD_TEXT), remote=True)
     assert "REMOTE_NOT_VISIBLE" in result.first_plan_codes and result.passed
     assert result.game["generated_by"]["remote_ready"] is True
+
+
+# ---- 2026-12-13 Colab 實測後的修正 -------------------------------------------
+from roomquest.planner import call_with_retry
+from roomquest.verifier import verify
+
+
+class FakeAPIError(Exception):
+    pass
+
+
+def test_rate_limit_waits_then_succeeds():
+    waits, calls = [], []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise FakeAPIError("Error code: 429 - Rate limit reached for model on tokens per minute. "
+                               "Please try again in 2.5s. key=gsk_SECRET123")
+        return "ok"
+    log = []
+    assert call_with_retry(flaky, sleep=waits.append, log=log) == "ok"
+    assert waits == [3.5, 3.5] and len(log) == 2
+    assert "gsk_SECRET123" not in json.dumps(log)
+
+
+def test_non_retryable_error_explains_reason_without_key():
+    def bad():
+        raise FakeAPIError("Error code: 401 - Invalid API Key gsk_SECRET123")
+    with pytest.raises(PlannerError) as info:
+        call_with_retry(bad, sleep=lambda s: None)
+    message = str(info.value)
+    assert "401" in message and "gsk_SECRET123" not in message and "API key" in message
+
+
+def test_rate_limit_gives_up_with_clear_message():
+    def always_limited():
+        raise FakeAPIError("429 Too Many Requests")
+    with pytest.raises(PlannerError, match="限流"):
+        call_with_retry(always_limited, max_retries=2, sleep=lambda s: None)
+
+
+def test_writer_gets_chinese_meaning_not_english_field_name():
+    """實測時模型把 attributes.extension 翻成「副檔名」；現在寫作階段只看到中文說明。"""
+    llm = ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    generate(SCENE, llm, seed=1)
+    writer_prompt = llm.calls[1]["user"]
+    assert "公告最後括號裡的分機號碼" in writer_prompt
+    assert "attributes.extension" not in writer_prompt and "extension" not in writer_prompt
+
+
+def test_jargon_in_hints_is_rejected():
+    """實測 baseline 的提示寫了「檢視它的屬性欄位，找 vertical_vents」。"""
+    scene, game = load_json(B0203_DIR / "scene.json"), load_json(B0203_DIR / "game.json")
+    game["levels"][1]["hints"][1] = "檢視它的屬性欄位，找 vertical_vents。"
+    issue = next(i for i in verify(scene, game).errors if i.code == "JARGON_IN_TEXT")
+    assert issue.step == 2 and "vertical_vents" in issue.detail["words"]
+
+
+def test_writer_jargon_triggers_rewrite():
+    jargon = json.loads(json.dumps(GOOD_TEXT))
+    jargon["levels"][0]["hints"][2] = "答案就是 extension 欄位的最後一位。"
+    result = generate(SCENE, ScriptedLLM(GOOD_PLAN, jargon, {"levels": [GOOD_TEXT["levels"][0]]}))
+    assert result.passed and result.write_revisions == 1
+
+
+def test_seed_is_recorded_and_reproducible():
+    a, b = ScriptedLLM(GOOD_PLAN, GOOD_TEXT), ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    r1, r2 = generate(SCENE, a, seed=7), generate(SCENE, b, seed=7)
+    assert r1.game["generated_by"]["seed"] == 7
+    assert a.calls[0]["user"] == b.calls[0]["user"]
+
+
+def test_crashed_runs_do_not_count_as_failures():
+    rows = [
+        {"mode_requested": "pipeline", "passed": True, "first_plan_error_codes": [], "final_error_codes": [],
+         "api_calls": 2, "seconds": 6.0, "error": None},
+        {"mode_requested": "pipeline", "passed": False, "first_plan_error_codes": [], "final_error_codes": [],
+         "api_calls": 1, "seconds": 0.0, "error": "模型呼叫失敗（限流）"},
+    ]
+    row = summarise(rows)["pipeline"]
+    assert row["completed"] == 1 and row["crashed"] == 1 and row["pass_rate"] == 1.0 and row["avg_api_calls"] == 2

@@ -331,6 +331,23 @@ def check_safety(level: dict, step: int, objects: dict[str, dict], report: Repor
                 report.add("UNSAFE_ACTION", f"「{obj['name']}」屬於危險類別，不允許碰觸。", step=step, object_id=obj["id"])
 
 
+JARGON_PATTERN = re.compile(r"attributes|obj_\d+|\b[A-Za-z]+_[A-Za-z_]+\b|欄位|屬性|answer_source|transform")
+
+
+def jargon_in_text(level: dict) -> list[str]:
+    """線索與提示裡的程式用語：欄位路徑、物品 id、snake_case 名稱、答案欄位的英文名稱。"""
+    texts = [level.get("clue", "")] + [h for h in level.get("hints", []) if isinstance(h, str)]
+    found: list[str] = []
+    for text in texts:
+        found += JARGON_PATTERN.findall(text)
+        leaf = str((level.get("answer_source") or {}).get("field", "")).split(".")[-1]
+        if leaf.startswith("attributes"):
+            leaf = ""
+        if len(leaf) >= 3 and leaf not in ("text", "count") and re.search(rf"\b{re.escape(leaf)}\b", text, re.I):
+            found.append(leaf)
+    return sorted(set(found))
+
+
 def check_wording(level: dict, step: int, objects: dict[str, dict], report: Report) -> None:
     clue = level["clue"]
     for ref in level["references"]:
@@ -341,6 +358,10 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
             if len(word) >= 2 and word in clue:
                 report.add("NAME_LEAK", f"線索直接寫出「{word}」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
                            step=step, severity="warning", word=word)
+    jargon = jargon_in_text(level)
+    if jargon:
+        report.add("JARGON_IN_TEXT", f"線索或提示出現程式用語 {jargon}，玩家看不懂；請改成現場看得到的描述。",
+                   step=step, words=jargon)
     answer = str(level["answer"]).strip()
     if answer and answer in clue:
         report.add("ANSWER_IN_CLUE", f"線索文字裡出現答案「{answer}」。", step=step, severity="warning")

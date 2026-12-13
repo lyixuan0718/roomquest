@@ -29,6 +29,7 @@ notebooks/               Colab 入口（課程格式，一格一格附說明）
 logs/plays/              遊玩紀錄 JSONL
 logs/generations/        AI 生成過程（prompt、回覆、驗證結果）
 logs/experiments/        比較實驗結果
+docs/                    實測發現與修正紀錄（事後分析，不改動原始紀錄）
 ```
 
 ## AI 出題的規則
@@ -36,6 +37,7 @@ logs/experiments/        比較實驗結果
 - 退回修改時只改失敗的關卡；已通過的關卡由程式保留原樣。
 - AI 生成的遊戲 `approval` 為「待主持人核准」，玩家端拒絕載入；核准只能透過 `roomquest.approve`。
 - 生成紀錄不得包含 API key；測試用假模型，不在測試裡呼叫真實 API。
+- 給模型看的答案欄位一律用 `answer_labels` 的中文說明，不直接給英文欄位名稱。
 
 ## 新增場景
 1. 建立 `data/scenes/<scene_id>/`，`scene_id` 使用小寫英文與連字號。

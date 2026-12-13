@@ -20,6 +20,7 @@ import copy
 import itertools
 import json
 import os
+import random
 import re
 import time
 from dataclasses import dataclass, field
@@ -41,7 +42,46 @@ class PlannerError(Exception):
 
 
 # ---- 模型 -----------------------------------------------------------------
-def make_groq_llm(model: str = DEFAULT_MODEL, max_tokens: int = 4096) -> LLM:
+def _safe_error_text(exc: Exception, limit: int = 300) -> str:
+    """錯誤訊息只留前段，並遮蔽任何像金鑰的字串。"""
+    text = re.sub(r"gsk_[A-Za-z0-9]+", "gsk_***", str(exc))
+    text = re.sub(r"(?i)(bearer\s+)\S+", r"\1***", text)
+    return " ".join(text.split())[:limit]
+
+
+def _retry_wait(message: str, attempt: int) -> float | None:
+    """限流（429、rate limit）或暫時性錯誤時回傳要等幾秒；其他錯誤回傳 None（不重試）。"""
+    lowered = message.lower()
+    if not any(k in lowered for k in ("429", "rate limit", "rate_limit", "too many requests",
+                                      "503", "502", "timeout", "timed out", "overloaded")):
+        return None
+    match = re.search(r"try again in\s+(?:(\d+)m)?([\d.]+)(ms|s)", lowered)
+    if match:
+        minutes = float(match.group(1) or 0)
+        seconds = float(match.group(2)) / (1000 if match.group(3) == "ms" else 1)
+        return min(minutes * 60 + seconds + 1.0, 120.0)
+    return min(10.0 * (2 ** attempt), 120.0)
+
+
+def call_with_retry(fn: Callable[[], Any], max_retries: int = 4,
+                    sleep: Callable[[float], None] = time.sleep, log: list | None = None) -> Any:
+    """執行 fn；遇到限流或暫時性錯誤就等待後重試。最後仍失敗時，錯誤訊息包含原因（已遮蔽金鑰）。"""
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {_safe_error_text(exc)}"
+            wait = _retry_wait(message, attempt)
+            if wait is None or attempt == max_retries:
+                kind = "限流，請放慢速度或稍後再試" if _retry_wait(message, 0) is not None else "請檢查 API key、模型名稱與額度"
+                raise PlannerError(f"模型呼叫失敗（{kind}）：{message}") from None
+            if log is not None:
+                log.append({"retry_after_s": round(wait, 1), "reason": message[:120]})
+            sleep(wait)
+    raise PlannerError("模型呼叫失敗。")  # pragma: no cover
+
+
+def make_groq_llm(model: str = DEFAULT_MODEL, max_tokens: int = 4096, max_retries: int = 4) -> LLM:
     """用 AISuite 呼叫 Groq（與課程 notebook 相同）。API key 從環境變數 GROQ_API_KEY 讀取。"""
     if not os.environ.get("GROQ_API_KEY", "").strip():
         raise PlannerError("找不到環境變數 GROQ_API_KEY。Colab 請先從 Secrets 讀出 key 再設定。")
@@ -49,22 +89,22 @@ def make_groq_llm(model: str = DEFAULT_MODEL, max_tokens: int = 4096) -> LLM:
 
     client = ai.Client(provider_configs={"groq": {"timeout": 90.0, "max_retries": 0}})
 
+    retries: list[dict] = []
+
     def call(system: str, user: str, temperature: float) -> str:
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-        except Exception as exc:  # 只回報錯誤類型，避免把請求內容或金鑰印出來
-            raise PlannerError(f"模型呼叫失敗（{type(exc).__name__}）。請稍後再試，或檢查 API key 與額度。") from None
+        response = call_with_retry(lambda: client.chat.completions.create(
+            model=model,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        ), max_retries=max_retries, log=retries)
         text = response.choices[0].message.content
         if not isinstance(text, str) or not text.strip():
             raise PlannerError("模型沒有回傳文字；可能是輸出上限太小或服務暫時異常。")
         return text.strip()
 
     call.model = model  # type: ignore[attr-defined]
+    call.retries = retries  # type: ignore[attr-defined]  # 每次因限流等待的紀錄，寫進 trace
     return call
 
 
@@ -84,6 +124,12 @@ def parse_json_reply(text: str) -> dict[str, Any]:
 
 
 # ---- 工具：Python 計算候選物品 ---------------------------------------------
+def answer_label(obj: dict[str, Any], field_path: str) -> str:
+    """主持人寫的中文說明（scene.json 的 answer_labels），例如「公告最後括號裡的分機號碼」。
+    沒寫時退回欄位名稱；欄位名稱是英文，模型可能誤譯（例如把 extension 翻成「副檔名」）。"""
+    return (obj.get("answer_labels") or {}).get(field_path) or field_path
+
+
 def _answer_sources(obj: dict[str, Any]) -> list[dict[str, str]]:
     """列出這個物品可以當答案的欄位，並由程式先算出答案。"""
     sources: list[dict[str, str]] = []
@@ -92,7 +138,8 @@ def _answer_sources(obj: dict[str, Any]) -> list[dict[str, str]]:
         value = get_field(obj, field_path)
         answer = apply_transform(value, transform) if value is not None else None
         if answer and not any(s["field"] == field_path and s["answer"] == answer for s in sources):
-            sources.append({"field": field_path, "transform": transform, "answer": answer})
+            sources.append({"field": field_path, "transform": transform, "answer": answer,
+                            "label": answer_label(obj, field_path)})
 
     for key, value in (obj.get("attributes") or {}).items():
         path = f"attributes.{key}"
@@ -159,7 +206,8 @@ def build_candidates(scene: dict[str, Any], remote: bool = False) -> list[dict[s
             "color": obj["color"], "region": obj["region"], "use": obj.get("use", []),
             "movable": obj.get("movable", False),
             "unique_constraints": constraint_sets,
-            "answer_sources": [{"field": s["field"], "transform": s["transform"]} for s in sources],
+            "answer_sources": [{"field": s["field"], "transform": s["transform"], "meaning": s["label"]}
+                               for s in sources],
         })
     return candidates
 
@@ -188,6 +236,7 @@ SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程
 3. 線索要說清楚玩家要做什麼：讀哪裡的數字、數什麼、取第幾個字。
 4. 線索不可以寫出答案。
 5. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
+   線索與提示都不可以出現程式用語（例如英文欄位名稱、obj_01、「欄位」「屬性」）；what_to_read 說明的就是玩家在現場要讀的東西。
 6. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
 7. 只輸出一個 JSON 物件，不要其他文字。
 
@@ -253,9 +302,13 @@ class _Session:
         prompt = user
         for attempt in (1, 2):
             self.result.api_calls += 1
+            retry_log = getattr(self.llm, "retries", None)
+            before = len(retry_log) if retry_log is not None else 0
             reply = self.llm(system, prompt, temperature)
             entry = {"stage": stage, "attempt": attempt, "temperature": temperature,
                      "user_prompt": prompt, "reply": reply}
+            if retry_log is not None and len(retry_log) > before:
+                entry["rate_limit_waits"] = retry_log[before:]
             try:
                 data = parse_json_reply(reply)
                 entry["parsed"] = True
@@ -321,7 +374,7 @@ def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], step
         brief.append({
             "step": step, "target_name_do_not_write": obj["name"], "target_category_do_not_write": obj["category"],
             "conditions_to_include": conditions,
-            "what_to_read": f"{plan['answer_field']} 的{TRANSFORM_WORDS.get(plan.get('transform', 'identity'), '值')}",
+            "what_to_read": f"{answer_label(obj, plan['answer_field'])}的{TRANSFORM_WORDS.get(plan.get('transform', 'identity'), '值')}",
             "object_text_on_site": obj.get("text"), "actions": plan.get("actions"), "idea": plan.get("idea", ""),
         })
     return brief
@@ -343,7 +396,8 @@ def _apply_texts(reply: dict[str, Any], steps: list[int], texts: dict[int, dict[
 
 # ---- 主流程 ---------------------------------------------------------------
 def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: int = 2,
-             theme: str | None = None, model_name: str | None = None, remote: bool = False) -> GenerationResult:
+             theme: str | None = None, model_name: str | None = None, remote: bool = False,
+             seed: int | None = None) -> GenerationResult:
     """AI 出題、程式驗題。max_revisions=0 即「沒有 Reflection」的對照組。
     remote=True 時，只用照片看得清楚的物品出題，驗證也加上照片檢查。"""
     mode = "pipeline" if max_revisions > 0 else "pipeline_no_reflection"
@@ -354,8 +408,11 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
             "generated_by": {"mode": mode, "model": model_name or getattr(llm, "model", "unknown"),
                              "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "theme": theme,
                              "remote_ready": remote}}
+    seed = random.randrange(10**6) if seed is None else seed
+    meta["generated_by"]["seed"] = seed
     try:
         candidates = build_candidates(scene, remote=remote)
+        random.Random(seed).shuffle(candidates)  # 候選順序會影響模型挑選；打亂順序讓每次出題更多樣
         if len(candidates) < n_levels:
             raise PlannerError(f"可出題的物品只有 {len(candidates)} 個，不足 {n_levels} 關；請主持人補充或確認更多物品。")
         candidate_json = json.dumps(candidates, ensure_ascii=False, indent=1)

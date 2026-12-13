@@ -1,0 +1,109 @@
+{
+  "game_id": "classroom-b0203-gen-20261213-225934",
+  "scene_id": "classroom-b0203",
+  "title": "偵探教室",
+  "status": "測試中",
+  "approval": "待主持人核准",
+  "story": "偵探們，教室內藏有線索，只能觀察、不可觸碰任何設備。找出所有數字，解開謎團。",
+  "levels": [
+    {
+      "step": 1,
+      "clue": "在黑板右上方的粉紅紙張上，找出檔名副檔名最後一位。",
+      "references": [
+        {
+          "object_id": "obj_01",
+          "constraints": {
+            "color": "粉紅色"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "6",
+      "answer_source": {
+        "object_id": "obj_01",
+        "field": "attributes.extension",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "那張顏色柔和的紙條藏著線索。",
+        "它貼在黑板的右上角，像是提醒。",
+        "粉紅的公告紙，上有檔名，取副檔名最後一位。"
+      ]
+    },
+    {
+      "step": 2,
+      "clue": "在前門外的深灰牌子上，讀取教室編號最後一位。",
+      "references": [
+        {
+          "object_id": "obj_07",
+          "constraints": {
+            "color": "深灰色",
+            "region": "前門外"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "3",
+      "answer_source": {
+        "object_id": "obj_07",
+        "field": "attributes.room",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "門口的金屬片有資訊。",
+        "深色的標示牌寫著教室代碼。",
+        "深灰門牌顯示 B0203，取最後一位數字。"
+      ]
+    },
+    {
+      "step": 3,
+      "clue": "在黑板下方的米色孔板上，依序讀取標籤內的數字。",
+      "references": [
+        {
+          "object_id": "obj_14",
+          "constraints": {
+            "color": "米色",
+            "region": "黑板下方"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "23",
+      "answer_source": {
+        "object_id": "obj_14",
+        "field": "attributes.labels",
+        "transform": "digits"
+      },
+      "hints": [
+        "黑板底下有個顏色淡淡的裝置。",
+        "米色的面板上貼著兩個數字。",
+        "米色網路孔面板標示 2 3，依序組成 23。"
+      ]
+    }
+  ],
+  "final_code": "6323",
+  "final_code_from": [
+    1,
+    2,
+    3
+  ],
+  "generated_by": {
+    "mode": "pipeline",
+    "model": "groq:openai/gpt-oss-120b",
+    "created": "2026-12-13T22:59:34+0000",
+    "theme": "偵探",
+    "remote_ready": true
+  }
+}

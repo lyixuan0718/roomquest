@@ -30,15 +30,17 @@ def summarise(rows: list[dict]) -> dict[str, dict]:
         runs = [r for r in rows if r["mode_requested"] == mode]
         if not runs:
             continue
-        ok = [r for r in runs if r["passed"]]
-        first = Counter(code for r in runs for code in r["first_plan_error_codes"])
-        final = Counter(code for r in runs for code in r["final_error_codes"])
+        done = [r for r in runs if not r["error"]]          # 模型呼叫失敗的次數不算進通過率
+        ok = [r for r in done if r["passed"]]
+        first = Counter(code for r in done for code in r["first_plan_error_codes"])
+        final = Counter(code for r in done for code in r["final_error_codes"])
+        n = len(done) or 1
         table[mode] = {
-            "runs": len(runs), "passed": len(ok), "pass_rate": round(len(ok) / len(runs), 2),
-            "first_draft_with_errors": sum(1 for r in runs if r["first_plan_error_codes"]),
-            "avg_api_calls": round(sum(r["api_calls"] for r in runs) / len(runs), 2),
-            "avg_seconds": round(sum(r["seconds"] for r in runs) / len(runs), 1),
-            "crashed": sum(1 for r in runs if r["error"]),
+            "runs": len(runs), "completed": len(done), "crashed": len(runs) - len(done),
+            "passed": len(ok), "pass_rate": round(len(ok) / len(done), 2) if done else None,
+            "first_draft_with_errors": sum(1 for r in done if r["first_plan_error_codes"]),
+            "avg_api_calls": round(sum(r["api_calls"] for r in done) / n, 2),
+            "avg_seconds": round(sum(r["seconds"] for r in done) / n, 1),
             "first_draft_error_codes": dict(first), "final_error_codes": dict(final),
         }
     return table
@@ -51,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--remote", action="store_true", help="遠端示範模式：只用照片看得清楚的物品")
-    parser.add_argument("--sleep", type=float, default=3.0, help="每次之間暫停幾秒，避免免費額度限流")
+    parser.add_argument("--sleep", type=float, default=20.0, help="每次之間暫停幾秒，避免免費額度限流")
     args = parser.parse_args(argv)
 
     scene = load_json(Path(args.scene_dir) / "scene.json")

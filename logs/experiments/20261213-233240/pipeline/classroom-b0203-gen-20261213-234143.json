@@ -1,0 +1,232 @@
+{
+  "summary": {
+    "mode": "pipeline",
+    "passed": true,
+    "api_calls": 2,
+    "plan_revisions": 0,
+    "write_revisions": 0,
+    "first_plan_error_codes": [],
+    "final_error_codes": [],
+    "final_warning_codes": [
+      "NAME_LEAK"
+    ],
+    "error": null,
+    "seconds": 31.5
+  },
+  "game": {
+    "game_id": "classroom-b0203-gen-20261213-234143",
+    "scene_id": "classroom-b0203",
+    "title": "RoomQuest",
+    "status": "測試中",
+    "approval": "待主持人核准",
+    "story": "你被邀請進入教室，只需仔細觀察，千萬別觸碰任何設備。",
+    "levels": [
+      {
+        "step": 1,
+        "clue": "在前門旁的白色機器上，找品牌下方的型號，讀出最後一個數字。",
+        "references": [
+          {
+            "object_id": "obj_03",
+            "constraints": {
+              "color": "白色",
+              "region": "前門旁"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "8",
+        "answer_source": {
+          "object_id": "obj_03",
+          "field": "attributes.model",
+          "transform": "last_digit"
+        },
+        "hints": [
+          "靠近入口的白色設備可能藏著線索。",
+          "機身上有品牌名稱，下面寫著類似 DF-168 的編號。",
+          "讀取這串編號的最後一位，就是你要的數字。"
+        ]
+      },
+      {
+        "step": 2,
+        "clue": "在黑板上方供無線網路的裝置前面，讀取手寫標籤所有數字，依序組成一串。",
+        "references": [
+          {
+            "object_id": "obj_04",
+            "constraints": {
+              "region": "黑板上方",
+              "use": "提供無線網路"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "525",
+        "answer_source": {
+          "object_id": "obj_04",
+          "field": "attributes.label",
+          "transform": "digits"
+        },
+        "hints": [
+          "黑板上方有個小盒子在發光。",
+          "盒子正面貼著手寫的 5.2.5 之類的標記。",
+          "把標記上的每個數字依序寫下，就是答案。"
+        ]
+      },
+      {
+        "step": 3,
+        "clue": "在前門外的深灰色門牌上，找教室編號，記下最後一個數字。",
+        "references": [
+          {
+            "object_id": "obj_07",
+            "constraints": {
+              "color": "深灰色",
+              "region": "前門外"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "3",
+        "answer_source": {
+          "object_id": "obj_07",
+          "field": "attributes.room",
+          "transform": "last_digit"
+        },
+        "hints": [
+          "門口的灰色牌子寫著教室代號。",
+          "牌面上有 B0203 之類的編號，前後都有文字。",
+          "取編號最後的那一位數字，就是答案。"
+        ]
+      }
+    ],
+    "final_code": "85253",
+    "final_code_from": [
+      1,
+      2,
+      3
+    ],
+    "generated_by": {
+      "mode": "pipeline",
+      "model": "groq:openai/gpt-oss-120b",
+      "created": "2026-12-13T23:41:43+0000",
+      "theme": null,
+      "remote_ready": true,
+      "seed": 67898
+    }
+  },
+  "report": {
+    "passed": true,
+    "failed_steps": [],
+    "issues": [
+      {
+        "code": "NAME_LEAK",
+        "severity": "warning",
+        "message": "線索直接寫出「門牌」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
+        "step": 3,
+        "detail": {
+          "word": "門牌"
+        }
+      }
+    ]
+  },
+  "trace": [
+    {
+      "stage": "plan",
+      "attempt": 1,
+      "temperature": 0.7,
+      "user_prompt": "場景：長庚大學 B0203 教室\n遊戲範圍：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n遊戲主題：不限\n請規劃 3 關。\n\n候選物品（由 Python 計算，每組 unique_constraints 都已確認在場景中只對應一個物品）：\n[\n {\n  \"object_id\": \"obj_09\",\n  \"name\": \"投影機\",\n  \"category\": \"投影機\",\n  \"color\": \"黑色\",\n  \"region\": \"天花板\",\n  \"use\": [\n   \"投影\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"region\": \"天花板\"\n   },\n   {\n    \"color\": \"黑色\",\n    \"region\": \"天花板\"\n   },\n   {\n    \"color\": \"黑色\",\n    \"use\": \"投影\"\n   },\n   {\n    \"region\": \"天花板\",\n    \"use\": \"投影\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.brand\",\n    \"transform\": \"identity\",\n    \"meaning\": \"投影機上的品牌字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"identity\",\n    \"meaning\": \"投影機上的品牌字\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_03\",\n  \"name\": \"板擦機\",\n  \"category\": \"板擦機\",\n  \"color\": \"白色\",\n  \"region\": \"前門旁\",\n  \"use\": [\n   \"清潔板擦\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"region\": \"前門旁\"\n   },\n   {\n    \"use\": \"清潔板擦\"\n   },\n   {\n    \"color\": \"白色\",\n    \"region\": \"前門旁\"\n   },\n   {\n    \"color\": \"白色\",\n    \"use\": \"清潔板擦\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.brand\",\n    \"transform\": \"identity\",\n    \"meaning\": \"機器正面的品牌名稱\"\n   },\n   {\n    \"field\": \"attributes.model\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"品牌下方的型號\"\n   },\n   {\n    \"field\": \"attributes.model\",\n    \"transform\": \"digits\",\n    \"meaning\": \"品牌下方的型號\"\n   },\n   {\n    \"field\": \"attributes.model\",\n    \"transform\": \"identity\",\n    \"meaning\": \"品牌下方的型號\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_15\",\n  \"name\": \"滑鼠\",\n  \"category\": \"滑鼠\",\n  \"color\": \"黑色\",\n  \"region\": \"講桌\",\n  \"use\": [\n   \"操作電腦\"\n  ],\n  \"movable\": true,\n  \"unique_constraints\": [\n   {\n    \"color\": \"黑色\",\n    \"region\": \"講桌\"\n   },\n   {\n    \"color\": \"黑色\",\n    \"use\": \"操作電腦\"\n   },\n   {\n    \"color\": \"黑色\",\n    \"on\": \"obj_05\"\n   },\n   {\n    \"use\": \"操作電腦\",\n    \"on\": \"obj_05\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.brand\",\n    \"transform\": \"identity\",\n    \"meaning\": \"滑鼠上的品牌字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"identity\",\n    \"meaning\": \"滑鼠上的品牌字\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_01\",\n  \"name\": \"粉紅色公告\",\n  \"category\": \"公告\",\n  \"color\": \"粉紅色\",\n  \"region\": \"黑板右上角\",\n  \"use\": [\n   \"提醒擦桌椅\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"color\": \"粉紅色\"\n   },\n   {\n    \"region\": \"黑板右上角\"\n   },\n   {\n    \"use\": \"提醒擦桌椅\"\n   },\n   {\n    \"on\": \"obj_11\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.extension\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"公告最後括號裡的分機號碼\"\n   },\n   {\n    \"field\": \"attributes.extension\",\n    \"transform\": \"digits\",\n    \"meaning\": \"公告最後括號裡的分機號碼\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_07\",\n  \"name\": \"前門外門牌\",\n  \"category\": \"門牌\",\n  \"color\": \"深灰色\",\n  \"region\": \"前門外\",\n  \"use\": [\n   \"標示教室\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"color\": \"深灰色\"\n   },\n   {\n    \"use\": \"標示教室\"\n   },\n   {\n    \"color\": \"深灰色\",\n    \"region\": \"前門外\"\n   },\n   {\n    \"color\": \"深灰色\",\n    \"use\": \"標示教室\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.room\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"門牌上的教室編號\"\n   },\n   {\n    \"field\": \"attributes.room\",\n    \"transform\": \"digits\",\n    \"meaning\": \"門牌上的教室編號\"\n   },\n   {\n    \"field\": \"attributes.room\",\n    \"transform\": \"identity\",\n    \"meaning\": \"門牌上的教室編號\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_04\",\n  \"name\": \"無線基地台\",\n  \"category\": \"無線基地台\",\n  \"color\": \"白色\",\n  \"region\": \"黑板上方\",\n  \"use\": [\n   \"提供無線網路\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"use\": \"提供無線網路\"\n   },\n   {\n    \"color\": \"白色\",\n    \"use\": \"提供無線網路\"\n   },\n   {\n    \"region\": \"黑板上方\",\n    \"use\": \"提供無線網路\"\n   },\n   {\n    \"category\": \"無線基地台\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.brand\",\n    \"transform\": \"identity\",\n    \"meaning\": \"裝置正面的品牌字\"\n   },\n   {\n    \"field\": \"attributes.label\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"裝置正面手寫標籤上的數字\"\n   },\n   {\n    \"field\": \"attributes.label\",\n    \"transform\": \"digits\",\n    \"meaning\": \"裝置正面手寫標籤上的數字\"\n   },\n   {\n    \"field\": \"attributes.label\",\n    \"transform\": \"identity\",\n    \"meaning\": \"裝置正面手寫標籤上的數字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"identity\",\n    \"meaning\": \"裝置正面手寫標籤上的數字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"裝置正面手寫標籤上的數字\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_02\",\n  \"name\": \"白色壁掛鐵箱\",\n  \"category\": \"鐵箱\",\n  \"color\": \"白色\",\n  \"region\": \"窗邊角落\",\n  \"use\": [\n   \"收納設備\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"region\": \"窗邊角落\"\n   },\n   {\n    \"use\": \"收納設備\"\n   },\n   {\n    \"color\": \"白色\",\n    \"region\": \"窗邊角落\"\n   },\n   {\n    \"color\": \"白色\",\n    \"use\": \"收納設備\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.vertical_vents\",\n    \"transform\": \"identity\",\n    \"meaning\": \"箱子側面「直的」通風孔總數（上下兩排加起來）\"\n   },\n   {\n    \"field\": \"attributes.horizontal_vents\",\n    \"transform\": \"identity\",\n    \"meaning\": \"箱子側面「橫的」通風孔總數\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_06\",\n  \"name\": \"講桌上的提醒紙條\",\n  \"category\": \"紙條\",\n  \"color\": \"白色\",\n  \"region\": \"講桌\",\n  \"use\": [\n   \"提醒消毒方式\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"use\": \"提醒消毒方式\"\n   },\n   {\n    \"color\": \"白色\",\n    \"region\": \"講桌\"\n   },\n   {\n    \"color\": \"白色\",\n    \"use\": \"提醒消毒方式\"\n   },\n   {\n    \"color\": \"白色\",\n    \"on\": \"obj_05\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.extension\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"紙條最後「教具室 ext.」後面的分機號碼\"\n   },\n   {\n    \"field\": \"attributes.extension\",\n    \"transform\": \"digits\",\n    \"meaning\": \"紙條最後「教具室 ext.」後面的分機號碼\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_10\",\n  \"name\": \"投影布幕盒\",\n  \"category\": \"投影布幕\",\n  \"color\": \"白色\",\n  \"region\": \"黑板上方\",\n  \"use\": [\n   \"投影\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"color\": \"白色\",\n    \"use\": \"投影\"\n   },\n   {\n    \"region\": \"黑板上方\",\n    \"use\": \"投影\"\n   },\n   {\n    \"category\": \"投影布幕\"\n   },\n   {\n    \"color\": \"白色\",\n    \"category\": \"投影布幕\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.brand\",\n    \"transform\": \"identity\",\n    \"meaning\": \"布幕盒右側的品牌字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"identity\",\n    \"meaning\": \"布幕盒右側的品牌字\"\n   }\n  ]\n },\n {\n  \"object_id\": \"obj_14\",\n  \"name\": \"網路孔面板\",\n  \"category\": \"網路孔\",\n  \"color\": \"米色\",\n  \"region\": \"黑板下方\",\n  \"use\": [\n   \"接網路線\"\n  ],\n  \"movable\": false,\n  \"unique_constraints\": [\n   {\n    \"color\": \"米色\"\n   },\n   {\n    \"region\": \"黑板下方\"\n   },\n   {\n    \"use\": \"接網路線\"\n   },\n   {\n    \"color\": \"米色\",\n    \"region\": \"黑板下方\"\n   }\n  ],\n  \"answer_sources\": [\n   {\n    \"field\": \"attributes.labels\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"網路孔上方標示的數字\"\n   },\n   {\n    \"field\": \"attributes.labels\",\n    \"transform\": \"digits\",\n    \"meaning\": \"網路孔上方標示的數字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"identity\",\n    \"meaning\": \"網路孔上方標示的數字\"\n   },\n   {\n    \"field\": \"text\",\n    \"transform\": \"last_digit\",\n    \"meaning\": \"網路孔上方標示的數字\"\n   }\n  ]\n }\n]",
+      "reply": "{\n  \"levels\": [\n    {\n      \"step\": 1,\n      \"object_id\": \"obj_03\",\n      \"constraints\": {\n        \"color\": \"白色\",\n        \"region\": \"前門旁\"\n      },\n      \"answer_field\": \"attributes.model\",\n      \"transform\": \"last_digit\",\n      \"actions\": [\"observe\", \"read\"],\n      \"idea\": \"在前門旁找到板擦機，讀取型號最後一位數字\"\n    },\n    {\n      \"step\": 2,\n      \"object_id\": \"obj_04\",\n      \"constraints\": {\n        \"region\": \"黑板上方\",\n        \"use\": \"提供無線網路\"\n      },\n      \"answer_field\": \"attributes.label\",\n      \"transform\": \"digits\",\n      \"actions\": [\"observe\", \"read\"],\n      \"idea\": \"在黑板上方的無線基地台，讀取手寫標籤上的全部數字\"\n    },\n    {\n      \"step\": 3,\n      \"object_id\": \"obj_07\",\n      \"constraints\": {\n        \"color\": \"深灰色\",\n        \"region\": \"前門外\"\n      },\n      \"answer_field\": \"attributes.room\",\n      \"transform\": \"last_digit\",\n      \"actions\": [\"observe\", \"read\"],\n      \"idea\": \"在前門外的門牌，讀取教室編號最後一位數字\"\n    }\n  ]\n}",
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 11.8,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b`"
+        }
+      ],
+      "parsed": true
+    },
+    {
+      "stage": "plan_verified",
+      "passed": true,
+      "report": {
+        "passed": true,
+        "failed_steps": [],
+        "issues": []
+      },
+      "plan": [
+        {
+          "step": 1,
+          "object_id": "obj_03",
+          "constraints": {
+            "color": "白色",
+            "region": "前門旁"
+          },
+          "answer_field": "attributes.model",
+          "transform": "last_digit",
+          "actions": [
+            "observe",
+            "read"
+          ],
+          "idea": "在前門旁找到板擦機，讀取型號最後一位數字"
+        },
+        {
+          "step": 2,
+          "object_id": "obj_04",
+          "constraints": {
+            "region": "黑板上方",
+            "use": "提供無線網路"
+          },
+          "answer_field": "attributes.label",
+          "transform": "digits",
+          "actions": [
+            "observe",
+            "read"
+          ],
+          "idea": "在黑板上方的無線基地台，讀取手寫標籤上的全部數字"
+        },
+        {
+          "step": 3,
+          "object_id": "obj_07",
+          "constraints": {
+            "color": "深灰色",
+            "region": "前門外"
+          },
+          "answer_field": "attributes.room",
+          "transform": "last_digit",
+          "actions": [
+            "observe",
+            "read"
+          ],
+          "idea": "在前門外的門牌，讀取教室編號最後一位數字"
+        }
+      ]
+    },
+    {
+      "stage": "write",
+      "attempt": 1,
+      "temperature": 0.8,
+      "user_prompt": "遊戲主題：不限\n遊戲範圍：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n關卡計畫：\n[\n {\n  \"step\": 1,\n  \"target_name_do_not_write\": \"板擦機\",\n  \"target_category_do_not_write\": \"板擦機\",\n  \"conditions_to_include\": {\n   \"color\": \"白色\",\n   \"region\": \"前門旁\"\n  },\n  \"what_to_read\": \"品牌下方的型號的最後一個數字\",\n  \"object_text_on_site\": \"Point DF-168\",\n  \"actions\": [\n   \"observe\",\n   \"read\"\n  ],\n  \"idea\": \"在前門旁找到板擦機，讀取型號最後一位數字\"\n },\n {\n  \"step\": 2,\n  \"target_name_do_not_write\": \"無線基地台\",\n  \"target_category_do_not_write\": \"無線基地台\",\n  \"conditions_to_include\": {\n   \"region\": \"黑板上方\",\n   \"use\": \"提供無線網路\"\n  },\n  \"what_to_read\": \"裝置正面手寫標籤上的數字的其中所有數字依序組合\",\n  \"object_text_on_site\": \"5.2.5\",\n  \"actions\": [\n   \"observe\",\n   \"read\"\n  ],\n  \"idea\": \"在黑板上方的無線基地台，讀取手寫標籤上的全部數字\"\n },\n {\n  \"step\": 3,\n  \"target_name_do_not_write\": \"前門外門牌\",\n  \"target_category_do_not_write\": \"門牌\",\n  \"conditions_to_include\": {\n   \"color\": \"深灰色\",\n   \"region\": \"前門外\"\n  },\n  \"what_to_read\": \"門牌上的教室編號的最後一個數字\",\n  \"object_text_on_site\": \"B0203 教室 / B0203 CLASSROOM\",\n  \"actions\": [\n   \"observe\",\n   \"read\"\n  ],\n  \"idea\": \"在前門外的門牌，讀取教室編號最後一位數字\"\n }\n]",
+      "reply": "{\n  \"title\": \"RoomQuest\",\n  \"story\": \"你被邀請進入教室，只需仔細觀察，千萬別觸碰任何設備。\",\n  \"levels\": [\n    {\n      \"step\": 1,\n      \"clue\": \"在前門旁的白色機器上，找品牌下方的型號，讀出最後一個數字。\",\n      \"hints\": [\n        \"靠近入口的白色設備可能藏著線索。\",\n        \"機身上有品牌名稱，下面寫著類似 DF-168 的編號。\",\n        \"讀取這串編號的最後一位，就是你要的數字。\"\n      ]\n    },\n    {\n      \"step\": 2,\n      \"clue\": \"在黑板上方供無線網路的裝置前面，讀取手寫標籤所有數字，依序組成一串。\",\n      \"hints\": [\n        \"黑板上方有個小盒子在發光。\",\n        \"盒子正面貼著手寫的 5.2.5 之類的標記。\",\n        \"把標記上的每個數字依序寫下，就是答案。\"\n      ]\n    },\n    {\n      \"step\": 3,\n      \"clue\": \"在前門外的深灰色門牌上，找教室編號，記下最後一個數字。\",\n      \"hints\": [\n        \"門口的灰色牌子寫著教室代號。\",\n        \"牌面上有 B0203 之類的編號，前後都有文字。\",\n        \"取編號最後的那一位數字，就是答案。\"\n      ]\n    }\n  ]\n}",
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 11.5,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b`"
+        },
+        {
+          "retry_after_s": 1.7,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b`"
+        }
+      ],
+      "parsed": true
+    }
+  ]
+}

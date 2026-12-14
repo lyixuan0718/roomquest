@@ -58,6 +58,7 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 - 每個物品的 `answer_labels` 是主持人寫的中文說明（例如「公告最後括號裡的分機號碼」），AI 只看到這些說明，不會看到英文欄位名稱。
 - 遇到 Groq 限流會自動等待後重試；比較實驗預設每次間隔 20 秒，統計時把「沒跑起來」和「未通過」分開。
 - 實測發現與修正紀錄：[docs/findings-2026-12-14.md](docs/findings-2026-12-14.md)
+- 比較實驗結果（報告用表格與圖）：[docs/experiment-2026-12-14.md](docs/experiment-2026-12-14.md)
 
 ## 遊玩模式
 

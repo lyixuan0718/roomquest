@@ -1,0 +1,184 @@
+{
+  "summary": {
+    "mode": "baseline",
+    "passed": true,
+    "api_calls": 1,
+    "plan_revisions": 0,
+    "write_revisions": 0,
+    "first_plan_error_codes": [],
+    "final_error_codes": [],
+    "final_warning_codes": [
+      "NAME_LEAK",
+      "NAME_LEAK",
+      "NAME_LEAK",
+      "NAME_LEAK"
+    ],
+    "error": null,
+    "seconds": 15.3
+  },
+  "game": {
+    "title": "教室密碼解謎",
+    "story": "玩家只能透過照片觀察教室內的物件，找出每關的關鍵資訊。三關的答案依序串接即為最終密碼。",
+    "levels": [
+      {
+        "step": 1,
+        "clue": "在黑板右上角的粉紅色公告上，有一組分機號碼，請找出它。",
+        "references": [
+          {
+            "object_id": "obj_01",
+            "constraints": {
+              "color": "粉紅色",
+              "region": "黑板右上角"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "5036",
+        "answer_source": {
+          "object_id": "obj_01",
+          "field": "attributes.extension",
+          "transform": "identity"
+        },
+        "hints": [
+          "公告就在黑板的右上角，顏色是粉紅的。",
+          "分機號碼寫在最後的括號內。",
+          "照片 03 能看到這張公告。"
+        ]
+      },
+      {
+        "step": 2,
+        "clue": "窗邊角落的白色鐵箱側面有直的通風孔，請算出總數。",
+        "references": [
+          {
+            "object_id": "obj_02",
+            "constraints": {
+              "color": "白色",
+              "region": "窗邊角落"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "count"
+        ],
+        "answer_type": "number",
+        "answer": "16",
+        "answer_source": {
+          "object_id": "obj_02",
+          "field": "attributes.vertical_vents",
+          "transform": "identity"
+        },
+        "hints": [
+          "鐵箱在窗邊角落，顏色是白的。",
+          "「直的」通風孔指的是垂直排列的孔洞。",
+          "照片 03 能看到這個箱子。"
+        ]
+      },
+      {
+        "step": 3,
+        "clue": "黑板下方的網路孔上方標示有兩個數字，請把它們合併成一個數字。",
+        "references": [
+          {
+            "object_id": "obj_14",
+            "constraints": {
+              "color": "米色",
+              "region": "黑板下方"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "23",
+        "answer_source": {
+          "object_id": "obj_14",
+          "field": "attributes.labels",
+          "transform": "identity"
+        },
+        "hints": [
+          "網路孔位於黑板的底部，顏色是米色。",
+          "標示的文字是「2 3」或「23」。",
+          "照片 11 能清楚看到這個標示。"
+        ]
+      }
+    ],
+    "final_code": "50361623",
+    "final_code_from": [
+      1,
+      2,
+      3
+    ],
+    "game_id": "classroom-b0203-baseline-20261213-233439",
+    "scene_id": "classroom-b0203",
+    "generated_by": {
+      "mode": "baseline",
+      "model": "groq:openai/gpt-oss-120b",
+      "created": "2026-12-13T23:34:39+0000",
+      "remote_ready": true
+    }
+  },
+  "report": {
+    "passed": true,
+    "failed_steps": [],
+    "issues": [
+      {
+        "code": "NAME_LEAK",
+        "severity": "warning",
+        "message": "線索直接寫出「粉紅色公告」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
+        "step": 1,
+        "detail": {
+          "word": "粉紅色公告"
+        }
+      },
+      {
+        "code": "NAME_LEAK",
+        "severity": "warning",
+        "message": "線索直接寫出「公告」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
+        "step": 1,
+        "detail": {
+          "word": "公告"
+        }
+      },
+      {
+        "code": "NAME_LEAK",
+        "severity": "warning",
+        "message": "線索直接寫出「鐵箱」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
+        "step": 2,
+        "detail": {
+          "word": "鐵箱"
+        }
+      },
+      {
+        "code": "NAME_LEAK",
+        "severity": "warning",
+        "message": "線索直接寫出「網路孔」，難度可能太低；若這關的重點是閱讀而非尋找，可以保留。",
+        "step": 3,
+        "detail": {
+          "word": "網路孔"
+        }
+      }
+    ]
+  },
+  "trace": [
+    {
+      "stage": "baseline",
+      "attempt": 1,
+      "temperature": 0.7,
+      "user_prompt": "請設計 3 關。只能使用 confirmed 為 true 的物品；dynamic 為 true 的物品內容會變動，不能當答案。\n玩家不在現場，只能看照片；答案所在的物品必須出現在某張照片的 shows 裡。\n場景資料：\n{\n \"scene_id\": \"classroom-b0203\",\n \"title\": \"長庚大學 B0203 教室\",\n \"play_area\": \"黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\",\n \"objects\": [\n  {\n   \"id\": \"obj_01\",\n   \"name\": \"粉紅色公告\",\n   \"category\": \"公告\",\n   \"use\": [\n    \"提醒擦桌椅\"\n   ],\n   \"color\": \"粉紅色\",\n   \"region\": \"黑板右上角\",\n   \"count\": 1,\n   \"text\": \"請同學於每日下午第一堂課前，自行以消毒水擦拭課桌椅。……請洽總務處補充。（分機：5036）總務處關心您！\",\n   \"attributes\": {\n    \"extension\": \"5036\"\n   },\n   \"relations\": [\n    {\n     \"type\": \"on\",\n     \"object\": \"obj_11\"\n    }\n   ],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.extension\": \"公告最後括號裡的分機號碼\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_02\",\n   \"name\": \"白色壁掛鐵箱\",\n   \"category\": \"鐵箱\",\n   \"use\": [\n    \"收納設備\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"窗邊角落\",\n   \"count\": 1,\n   \"text\": null,\n   \"attributes\": {\n    \"vertical_vents\": 16,\n    \"horizontal_vents\": 2,\n    \"has_door\": true\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.vertical_vents\": \"箱子側面「直的」通風孔總數（上下兩排加起來）\",\n    \"attributes.horizontal_vents\": \"箱子側面「橫的」通風孔總數\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_03\",\n   \"name\": \"板擦機\",\n   \"category\": \"板擦機\",\n   \"use\": [\n    \"清潔板擦\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"前門旁\",\n   \"count\": 1,\n   \"text\": \"Point DF-168\",\n   \"attributes\": {\n    \"brand\": \"Point\",\n    \"model\": \"DF-168\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.brand\": \"機器正面的品牌名稱\",\n    \"attributes.model\": \"品牌下方的型號\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_04\",\n   \"name\": \"無線基地台\",\n   \"category\": \"無線基地台\",\n   \"use\": [\n    \"提供無線網路\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"黑板上方\",\n   \"count\": 1,\n   \"text\": \"5.2.5\",\n   \"attributes\": {\n    \"brand\": \"aruba\",\n    \"label\": \"5.2.5\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.brand\": \"裝置正面的品牌字\",\n    \"attributes.label\": \"裝置正面手寫標籤上的數字\",\n    \"text\": \"裝置正面手寫標籤上的數字\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_05\",\n   \"name\": \"講桌\",\n   \"category\": \"講桌\",\n   \"use\": [\n    \"操作電腦\"\n   ],\n   \"color\": \"銀色\",\n   \"region\": \"講桌\",\n   \"count\": 1,\n   \"text\": null,\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_06\",\n   \"name\": \"講桌上的提醒紙條\",\n   \"category\": \"紙條\",\n   \"use\": [\n    \"提醒消毒方式\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"講桌\",\n   \"count\": 1,\n   \"text\": \"酒精請噴灑在抹布上後再進行消毒擦拭設備……以免造成設備異常損壞。教具室 ext. 5082 啟\",\n   \"attributes\": {\n    \"extension\": \"5082\"\n   },\n   \"relations\": [\n    {\n     \"type\": \"on\",\n     \"object\": \"obj_05\"\n    }\n   ],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.extension\": \"紙條最後「教具室 ext.」後面的分機號碼\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_07\",\n   \"name\": \"前門外門牌\",\n   \"category\": \"門牌\",\n   \"use\": [\n    \"標示教室\"\n   ],\n   \"color\": \"深灰色\",\n   \"region\": \"前門外\",\n   \"count\": 1,\n   \"text\": \"B0203 教室 / B0203 CLASSROOM\",\n   \"attributes\": {\n    \"room\": \"B0203\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.room\": \"門牌上的教室編號\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_08\",\n   \"name\": \"課程表與公佈欄\",\n   \"category\": \"課程表\",\n   \"use\": [\n    \"公告課程\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"前門外\",\n   \"count\": 1,\n   \"text\": \"課程表 Class Schedule / 公佈欄 Bulletin Board\",\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": true,\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_09\",\n   \"name\": \"投影機\",\n   \"category\": \"投影機\",\n   \"use\": [\n    \"投影\"\n   ],\n   \"color\": \"黑色\",\n   \"region\": \"天花板\",\n   \"count\": 1,\n   \"text\": \"EPSON\",\n   \"attributes\": {\n    \"brand\": \"EPSON\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.brand\": \"投影機上的品牌字\",\n    \"text\": \"投影機上的品牌字\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_10\",\n   \"name\": \"投影布幕盒\",\n   \"category\": \"投影布幕\",\n   \"use\": [\n    \"投影\"\n   ],\n   \"color\": \"白色\",\n   \"region\": \"黑板上方\",\n   \"count\": 1,\n   \"text\": \"COMLITE\",\n   \"attributes\": {\n    \"brand\": \"COMLITE\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.brand\": \"布幕盒右側的品牌字\",\n    \"text\": \"布幕盒右側的品牌字\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_11\",\n   \"name\": \"黑板\",\n   \"category\": \"黑板\",\n   \"use\": [\n    \"寫字\"\n   ],\n   \"color\": \"綠色\",\n   \"region\": \"黑板牆\",\n   \"count\": 1,\n   \"text\": null,\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": true,\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_12\",\n   \"name\": \"粉筆盒\",\n   \"category\": \"粉筆盒\",\n   \"use\": [\n    \"裝粉筆\"\n   ],\n   \"color\": \"綠色\",\n   \"region\": \"黑板溝槽\",\n   \"count\": 1,\n   \"text\": null,\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": true,\n   \"movable\": true,\n   \"dynamic\": false,\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_13\",\n   \"name\": \"板擦\",\n   \"category\": \"板擦\",\n   \"use\": [\n    \"擦黑板\"\n   ],\n   \"color\": \"黃色\",\n   \"region\": \"黑板溝槽\",\n   \"count\": 1,\n   \"text\": null,\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": true,\n   \"movable\": true,\n   \"dynamic\": false,\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_14\",\n   \"name\": \"網路孔面板\",\n   \"category\": \"網路孔\",\n   \"use\": [\n    \"接網路線\"\n   ],\n   \"color\": \"米色\",\n   \"region\": \"黑板下方\",\n   \"count\": 1,\n   \"text\": \"2 3\",\n   \"attributes\": {\n    \"labels\": \"23\"\n   },\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.labels\": \"網路孔上方標示的數字\",\n    \"text\": \"網路孔上方標示的數字\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_15\",\n   \"name\": \"滑鼠\",\n   \"category\": \"滑鼠\",\n   \"use\": [\n    \"操作電腦\"\n   ],\n   \"color\": \"黑色\",\n   \"region\": \"講桌\",\n   \"count\": 1,\n   \"text\": \"FUJITSU\",\n   \"attributes\": {\n    \"brand\": \"FUJITSU\"\n   },\n   \"relations\": [\n    {\n     \"type\": \"on\",\n     \"object\": \"obj_05\"\n    }\n   ],\n   \"touchable\": false,\n   \"movable\": true,\n   \"dynamic\": false,\n   \"answer_labels\": {\n    \"attributes.brand\": \"滑鼠上的品牌字\",\n    \"text\": \"滑鼠上的品牌字\"\n   },\n   \"confirmed\": true\n  },\n  {\n   \"id\": \"obj_16\",\n   \"name\": \"窗邊牆的窗戶\",\n   \"category\": \"窗戶\",\n   \"use\": [\n    \"採光\"\n   ],\n   \"color\": \"米色窗簾\",\n   \"region\": \"窗邊牆\",\n   \"count\": 5,\n   \"text\": null,\n   \"attributes\": {},\n   \"relations\": [],\n   \"touchable\": false,\n   \"movable\": false,\n   \"dynamic\": false,\n   \"confirmed\": false\n  }\n ],\n \"photos\": [\n  {\n   \"file\": \"photos/01_front_wall.jpg\",\n   \"caption\": \"黑板牆：前門、黑板、黑板上方\",\n   \"shows\": []\n  },\n  {\n   \"file\": \"photos/02_window_wall.jpg\",\n   \"caption\": \"窗邊牆：講桌、窗戶、角落的白色箱子\",\n   \"shows\": []\n  },\n  {\n   \"file\": \"photos/03_board_right_corner.jpg\",\n   \"caption\": \"黑板右側與窗邊角落\",\n   \"shows\": [\n    \"obj_01\",\n    \"obj_02\"\n   ]\n  },\n  {\n   \"file\": \"photos/04_front_door.jpg\",\n   \"caption\": \"前門與黑板左側\",\n   \"shows\": []\n  },\n  {\n   \"file\": \"photos/05_above_board.jpg\",\n   \"caption\": \"黑板上方\",\n   \"shows\": [\n    \"obj_10\"\n   ]\n  },\n  {\n   \"file\": \"photos/06_podium.jpg\",\n   \"caption\": \"講桌\",\n   \"shows\": [\n    \"obj_15\"\n   ]\n  },\n  {\n   \"file\": \"photos/07_outside_front_door.jpg\",\n   \"caption\": \"前門外（課程表已模糊處理）\",\n   \"shows\": [\n    \"obj_07\"\n   ]\n  },\n  {\n   \"file\": \"photos/08_eraser_machine_closeup.jpg\",\n   \"caption\": \"近拍：前門旁的白色機器\",\n   \"shows\": [\n    \"obj_03\"\n   ]\n  },\n  {\n   \"file\": \"photos/09_podium_note_closeup.jpg\",\n   \"caption\": \"近拍：講桌上的紙條\",\n   \"shows\": [\n    \"obj_06\",\n    \"obj_15\"\n   ]\n  },\n  {\n   \"file\": \"photos/10_access_point_closeup.jpg\",\n   \"caption\": \"近拍：黑板上方的白色裝置（資產編號已模糊處理）\",\n   \"shows\": [\n    \"obj_04\"\n   ]\n  },\n  {\n   \"file\": \"photos/11_board_bottom_closeup.jpg\",\n   \"caption\": \"近拍：黑板下方（插座與網路孔）\",\n   \"shows\": [\n    \"obj_14\"\n   ]\n  },\n  {\n   \"file\": \"photos/12_projector_closeup.jpg\",\n   \"caption\": \"近拍：天花板上的投影機\",\n   \"shows\": [\n    \"obj_09\"\n   ]\n  }\n ]\n}",
+      "reply": "{\n  \"title\": \"教室密碼解謎\",\n  \"story\": \"玩家只能透過照片觀察教室內的物件，找出每關的關鍵資訊。三關的答案依序串接即為最終密碼。\",\n  \"levels\": [\n    {\n      \"step\": 1,\n      \"clue\": \"在黑板右上角的粉紅色公告上，有一組分機號碼，請找出它。\",\n      \"references\": [\n        {\n          \"object_id\": \"obj_01\",\n          \"constraints\": {\n            \"color\": \"粉紅色\",\n            \"region\": \"黑板右上角\"\n          }\n        }\n      ],\n      \"actions\": [\"observe\", \"read\"],\n      \"answer_type\": \"number\",\n      \"answer\": \"5036\",\n      \"answer_source\": {\n        \"object_id\": \"obj_01\",\n        \"field\": \"attributes.extension\",\n        \"transform\": \"identity\"\n      },\n      \"hints\": [\n        \"公告就在黑板的右上角，顏色是粉紅的。\",\n        \"分機號碼寫在最後的括號內。\",\n        \"照片 03 能看到這張公告。\"\n      ]\n    },\n    {\n      \"step\": 2,\n      \"clue\": \"窗邊角落的白色鐵箱側面有直的通風孔，請算出總數。\",\n      \"references\": [\n        {\n          \"object_id\": \"obj_02\",\n          \"constraints\": {\n            \"color\": \"白色\",\n            \"region\": \"窗邊角落\"\n          }\n        }\n      ],\n      \"actions\": [\"observe\", \"count\"],\n      \"answer_type\": \"number\",\n      \"answer\": \"16\",\n      \"answer_source\": {\n        \"object_id\": \"obj_02\",\n        \"field\": \"attributes.vertical_vents\",\n        \"transform\": \"identity\"\n      },\n      \"hints\": [\n        \"鐵箱在窗邊角落，顏色是白的。\",\n        \"「直的」通風孔指的是垂直排列的孔洞。\",\n        \"照片 03 能看到這個箱子。\"\n      ]\n    },\n    {\n      \"step\": 3,\n      \"clue\": \"黑板下方的網路孔上方標示有兩個數字，請把它們合併成一個數字。\",\n      \"references\": [\n        {\n          \"object_id\": \"obj_14\",\n          \"constraints\": {\n            \"color\": \"米色\",\n            \"region\": \"黑板下方\"\n          }\n        }\n      ],\n      \"actions\": [\"observe\", \"read\"],\n      \"answer_type\": \"number\",\n      \"answer\": \"23\",\n      \"answer_source\": {\n        \"object_id\": \"obj_14\",\n        \"field\": \"attributes.labels\",\n        \"transform\": \"identity\"\n      },\n      \"hints\": [\n        \"網路孔位於黑板的底部，顏色是米色。\",\n        \"標示的文字是「2 3」或「23」。\",\n        \"照片 11 能清楚看到這個標示。\"\n      ]\n    }\n  ],\n  \"final_code\": \"50361623\",\n  \"final_code_from\": [1, 2, 3]\n}",
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 11.9,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `openai/gpt-oss-120b`"
+        }
+      ],
+      "parsed": true
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+{
+  "scene_id": "classroom-b0203",
+  "model": "groq:openai/gpt-oss-120b",
+  "runs_per_mode": 5,
+  "remote": true,
+  "created": "2026-12-13T23:44:08+0000",
+  "by_mode": {
+    "pipeline": {
+      "runs": 5,
+      "completed": 5,
+      "crashed": 0,
+      "passed": 5,
+      "pass_rate": 1.0,
+      "first_draft_with_errors": 0,
+      "avg_api_calls": 2.0,
+      "avg_seconds": 31.8,
+      "first_draft_error_codes": {},
+      "final_error_codes": {}
+    },
+    "no_reflection": {
+      "runs": 5,
+      "completed": 5,
+      "crashed": 0,
+      "passed": 4,
+      "pass_rate": 0.8,
+      "first_draft_with_errors": 1,
+      "avg_api_calls": 2.0,
+      "avg_seconds": 28.8,
+      "first_draft_error_codes": {
+        "WRONG_TARGET": 1,
+        "ANSWER_SOURCE_INVALID": 1
+      },
+      "final_error_codes": {
+        "WRONG_TARGET": 1,
+        "ANSWER_SOURCE_INVALID": 1
+      }
+    },
+    "baseline": {
+      "runs": 5,
+      "completed": 5,
+      "crashed": 0,
+      "passed": 3,
+      "pass_rate": 0.6,
+      "first_draft_with_errors": 2,
+      "avg_api_calls": 1.0,
+      "avg_seconds": 17.0,
+      "first_draft_error_codes": {
+        "JARGON_IN_TEXT": 3
+      },
+      "final_error_codes": {
+        "JARGON_IN_TEXT": 3
+      }
+    }
+  },
+  "rows": [
+    {
+      "run": 1,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": null,
+      "seconds": 36.5
+    },
+    {
+      "run": 1,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": null,
+      "seconds": 27.5
+    },
+    {
+      "run": 1,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": true,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 15.3
+    },
+    {
+      "run": 2,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 35.2
+    },
+    {
+      "run": 2,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": null,
+      "seconds": 27.1
+    },
+    {
+      "run": 2,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [
+        "JARGON_IN_TEXT",
+        "JARGON_IN_TEXT"
+      ],
+      "final_error_codes": [
+        "JARGON_IN_TEXT",
+        "JARGON_IN_TEXT"
+      ],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 16.2
+    },
+    {
+      "run": 3,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 29.0
+    },
+    {
+      "run": 3,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": false,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [
+        "WRONG_TARGET",
+        "ANSWER_SOURCE_INVALID"
+      ],
+      "final_error_codes": [
+        "WRONG_TARGET",
+        "ANSWER_SOURCE_INVALID"
+      ],
+      "final_warning_codes": [
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 28.0
+    },
+    {
+      "run": 3,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": true,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 18.0
+    },
+    {
+      "run": 4,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 26.7
+    },
+    {
+      "run": 4,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "ANSWER_IN_CLUE"
+      ],
+      "error": null,
+      "seconds": 28.7
+    },
+    {
+      "run": 4,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": true,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 15.3
+    },
+    {
+      "run": 5,
+      "mode_requested": "pipeline",
+      "mode": "pipeline",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 31.5
+    },
+    {
+      "run": 5,
+      "mode_requested": "no_reflection",
+      "mode": "pipeline_no_reflection",
+      "passed": true,
+      "api_calls": 2,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [],
+      "final_error_codes": [],
+      "final_warning_codes": [],
+      "error": null,
+      "seconds": 32.8
+    },
+    {
+      "run": 5,
+      "mode_requested": "baseline",
+      "mode": "baseline",
+      "passed": false,
+      "api_calls": 1,
+      "plan_revisions": 0,
+      "write_revisions": 0,
+      "first_plan_error_codes": [
+        "JARGON_IN_TEXT"
+      ],
+      "final_error_codes": [
+        "JARGON_IN_TEXT"
+      ],
+      "final_warning_codes": [
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK",
+        "NAME_LEAK"
+      ],
+      "error": null,
+      "seconds": 20.3
+    }
+  ]
+}

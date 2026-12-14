@@ -1,0 +1,110 @@
+{
+  "game_id": "classroom-b0203-gen-20261213-233221",
+  "scene_id": "classroom-b0203",
+  "title": "偵探教室",
+  "status": "測試中",
+  "approval": "待主持人核准",
+  "story": "偵探小隊收到神秘線索，請在教室內仔細觀察，不要觸碰任何設備。",
+  "levels": [
+    {
+      "step": 1,
+      "clue": "在黑板右上角的粉紅紙條，找出括號內的分機號碼，將所有數字連起來。",
+      "references": [
+        {
+          "object_id": "obj_01",
+          "constraints": {
+            "region": "黑板右上角"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "5036",
+      "answer_source": {
+        "object_id": "obj_01",
+        "field": "attributes.extension",
+        "transform": "digits"
+      },
+      "hints": [
+        "留意黑板上方顏色較淡的紙張。",
+        "紙張右上角有一段括號，裡面是四位分機。",
+        "那是粉紅色的公告，讀取括號內的分機號碼。"
+      ]
+    },
+    {
+      "step": 2,
+      "clue": "在教室前門外的深灰牌子，讀取上方的教室編號，取出所有數字。",
+      "references": [
+        {
+          "object_id": "obj_07",
+          "constraints": {
+            "color": "深灰色",
+            "region": "前門外"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "0203",
+      "answer_source": {
+        "object_id": "obj_07",
+        "field": "attributes.room",
+        "transform": "digits"
+      },
+      "hints": [
+        "門口的金屬牌比牆面暗淡。",
+        "上面寫著類似 B0203 的代碼。",
+        "深灰色的門牌上寫著教室編號，請讀取其中的數字。"
+      ]
+    },
+    {
+      "step": 3,
+      "clue": "在黑板下方的米色孔板，觀察上方標示的數字，全部串起。",
+      "references": [
+        {
+          "object_id": "obj_14",
+          "constraints": {
+            "color": "米色",
+            "region": "黑板下方"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "23",
+      "answer_source": {
+        "object_id": "obj_14",
+        "field": "attributes.labels",
+        "transform": "digits"
+      },
+      "hints": [
+        "黑板底下有個顏色像麵包的面板。",
+        "面板上方印著兩個阿拉伯數字。",
+        "米色的網路孔面板，請看上方標示的數字。"
+      ]
+    }
+  ],
+  "final_code": "5036020323",
+  "final_code_from": [
+    1,
+    2,
+    3
+  ],
+  "generated_by": {
+    "mode": "pipeline",
+    "model": "groq:openai/gpt-oss-120b",
+    "created": "2026-12-13T23:32:21+0000",
+    "theme": "偵探",
+    "remote_ready": true,
+    "seed": 632328
+  }
+}

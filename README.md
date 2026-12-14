@@ -6,6 +6,14 @@
 - 作者：B1228010 長庚 AI 四 李怡萱
 - 設計筆記：[roomquest-project-hub](https://lyixuan0718.github.io/roomquest-project-hub/)・[roomquest-agent-wiki](https://lyixuan0718.github.io/roomquest-agent-wiki/)
 
+## 在 Colab 開啟
+
+| Notebook | 內容 |
+|---|---|
+| [01 驗證器與玩家模式](https://colab.research.google.com/github/lyixuan0718/roomquest/blob/main/notebooks/RoomQuest_01_verifier_player.ipynb) | 驗證遊戲、啟動玩家頁、下載遊玩紀錄 |
+| [02 AI 出題](https://colab.research.google.com/github/lyixuan0718/roomquest/blob/main/notebooks/RoomQuest_02_ai_planner.ipynb) | AI 出題、主持人預覽與核准、比較實驗 |
+| [03 照片解析與主持人頁](https://colab.research.google.com/github/lyixuan0718/roomquest/blob/main/notebooks/RoomQuest_03_photo_parser.ipynb) | 照片 → 場景資料、解析品質評估、主持人頁 |
+
 ## 目前進度
 
 | 元件 | 狀態 | 說明 |

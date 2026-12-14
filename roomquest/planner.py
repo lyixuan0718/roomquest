@@ -124,10 +124,13 @@ def parse_json_reply(text: str) -> dict[str, Any]:
 
 
 # ---- 工具：Python 計算候選物品 ---------------------------------------------
+DEFAULT_LABELS = {"count": "這種物品的總數（要玩家數數看有幾個）", "text": "物品上印的文字"}
+
+
 def answer_label(obj: dict[str, Any], field_path: str) -> str:
     """主持人寫的中文說明（scene.json 的 answer_labels），例如「公告最後括號裡的分機號碼」。
-    沒寫時退回欄位名稱；欄位名稱是英文，模型可能誤譯（例如把 extension 翻成「副檔名」）。"""
-    return (obj.get("answer_labels") or {}).get(field_path) or field_path
+    count、text 有預設中文說明；其他沒寫時退回欄位名稱（英文，模型可能誤譯，例如把 extension 翻成「副檔名」）。"""
+    return (obj.get("answer_labels") or {}).get(field_path) or DEFAULT_LABELS.get(field_path) or field_path
 
 
 def _answer_sources(obj: dict[str, Any]) -> list[dict[str, str]]:
@@ -222,6 +225,7 @@ SYSTEM_PLAN = """你是 RoomQuest 的關卡規劃員。RoomQuest 是在真實教
 2. constraints 必須完整複製候選清單裡的某一組 unique_constraints；answer_field 與 transform 必須是同一個物品的某一組 answer_sources。
 3. 每一關使用不同的物品；actions 只能從 observe、count、read 選。
 4. 優先選數字答案（數字欄位，或 transform 為 last_digit、digits），最終密碼是各關答案依序串接。
+   幾關之間盡量混合不同玩法：「數數量」（answer_field 為 count，或計數類欄位）與「讀數字」，不要每關都是找標籤讀號碼。
 5. 盡量讓關卡分散在不同區域，讓玩家需要移動；movable 為 true 的物品可能被移走，盡量少用。
 6. 只輸出一個 JSON 物件，不要其他文字。
 
@@ -248,6 +252,17 @@ SYSTEM_BASELINE = """你是解謎遊戲設計師。根據教室的場景資料�
 只輸出一個 JSON 物件，不要其他文字。格式如下：
 {"title": "...", "story": "...", "levels": [{"step": 1, "clue": "...", "references": [{"object_id": "obj_01", "constraints": {"color": "...", "region": "..."}}], "actions": ["observe", "read"], "answer_type": "number", "answer": "...", "answer_source": {"object_id": "obj_01", "field": "attributes.xxx", "transform": "identity 或 last_digit 或 digits"}, "hints": ["...", "...", "..."]}], "final_code": "...", "final_code_from": [1, 2, 3]}
 constraints 可用的欄位：category、color、region、use、count、text、attributes.*，以及關係 on、in、under、next_to（值為物品 id）。"""
+
+RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、6 條）
+1. 不要寫成直白的說明。用謎語、比喻、擬人或諧音描述目標物品，讓玩家先「猜出」是哪個東西；
+   conditions_to_include 的每個條件（顏色、位置、用途、相對位置）都要能從謎面推出來，可以藏在比喻裡。
+   appearance 是物品的其他外觀與用途，可以拿來編謎面。
+2. 謎語只用來找物品。要讀或要數什麼仍然要說清楚（例如「數數看共有幾個」「牠額頭上的號碼」），答案本身不能變成猜謎。
+3. 諧音只能用在線索文字裡，答案不能依賴諧音。
+4. 第 1 層提示換一個角度暗示；第 2 層直接說位置與顏色；第 3 層說出物品名稱與要讀或要數的東西（仍不寫答案）。
+5. 每條線索 80 字以內，讀起來要像一道謎題，而不是說明書。"""
+
+STYLES = {"plain": "直述", "riddle": "謎語"}
 
 TRANSFORM_WORDS = {"identity": "整個值", "last_digit": "最後一個數字", "digits": "其中所有數字依序組合"}
 
@@ -362,7 +377,8 @@ def build_game(scene: dict[str, Any], plan_levels: list[dict[str, Any]],
     }
 
 
-def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], steps: list[int]) -> list[dict[str, Any]]:
+def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], steps: list[int],
+                  style: str = "plain") -> list[dict[str, Any]]:
     objects = {o["id"]: o for o in scene["objects"]}
     brief = []
     for step in steps:
@@ -377,7 +393,16 @@ def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], step
             "what_to_read": f"{answer_label(obj, plan['answer_field'])}的{TRANSFORM_WORDS.get(plan.get('transform', 'identity'), '值')}",
             "object_text_on_site": obj.get("text"), "actions": plan.get("actions"), "idea": plan.get("idea", ""),
         })
+        if style == "riddle":  # 編謎面用的素材（不含答案欄位）
+            brief[-1]["appearance"] = {"color": obj.get("color"), "region": obj.get("region"),
+                                       "use": obj.get("use", []), "movable": obj.get("movable", False)}
     return brief
+
+
+def writer_system(style: str) -> str:
+    if style not in STYLES:
+        raise ValueError(f"線索風格只能是 {', '.join(STYLES)}。")
+    return SYSTEM_WRITE + ("\n\n" + RIDDLE_RULES if style == "riddle" else "")
 
 
 def _apply_texts(reply: dict[str, Any], steps: list[int], texts: dict[int, dict[str, Any]]) -> list[int]:
@@ -397,17 +422,18 @@ def _apply_texts(reply: dict[str, Any], steps: list[int], texts: dict[int, dict[
 # ---- 主流程 ---------------------------------------------------------------
 def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: int = 2,
              theme: str | None = None, model_name: str | None = None, remote: bool = False,
-             seed: int | None = None) -> GenerationResult:
+             seed: int | None = None, style: str = "plain") -> GenerationResult:
     """AI 出題、程式驗題。max_revisions=0 即「沒有 Reflection」的對照組。
     remote=True 時，只用照片看得清楚的物品出題，驗證也加上照片檢查。"""
     mode = "pipeline" if max_revisions > 0 else "pipeline_no_reflection"
+    system_write = writer_system(style)
     result = GenerationResult(game=None, report=None, mode=mode)
     started = time.time()
     session = _Session(llm, result)
     meta = {"game_id": f"{scene['scene_id']}-gen-{time.strftime('%Y%m%d-%H%M%S')}",
             "generated_by": {"mode": mode, "model": model_name or getattr(llm, "model", "unknown"),
                              "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "theme": theme,
-                             "remote_ready": remote}}
+                             "remote_ready": remote, "style": style}}
     seed = random.randrange(10**6) if seed is None else seed
     meta["generated_by"]["seed"] = seed
     try:
@@ -442,8 +468,8 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
         steps = list(range(1, len(plan_levels) + 1))
         texts: dict[int, dict[str, Any]] = {}
         write_user = (f"遊戲主題：{theme or '不限'}\n遊戲範圍：{scene.get('play_area', '未指定')}\n"
-                      f"關卡計畫：\n{json.dumps(_writer_brief(scene, plan_levels, steps), ensure_ascii=False, indent=1)}")
-        written = session.ask_json("write", SYSTEM_WRITE, write_user, 0.8)
+                      f"關卡計畫：\n{json.dumps(_writer_brief(scene, plan_levels, steps, style), ensure_ascii=False, indent=1)}")
+        written = session.ask_json("write", system_write, write_user, 0.8)
         meta["title"] = str(written.get("title") or meta.get("title", "RoomQuest"))
         meta["story"] = str(written.get("story") or "")
         missing = _apply_texts(written, steps, texts)
@@ -459,7 +485,7 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
                          if i.step in needs_rewrite and (i.severity == "error" or i.code == "ANSWER_IN_CLUE")]
             user = (f"{write_user}\n\n你上一版寫的內容：\n{json.dumps(written, ensure_ascii=False)}\n\n"
                     f"以下問題需要修正，只重寫第 {needs_rewrite} 關：\n" + "\n".join(problems))
-            rewritten = session.ask_json("write_revision", SYSTEM_WRITE, user, 0.6)
+            rewritten = session.ask_json("write_revision", system_write, user, 0.6)
             _apply_texts(rewritten, needs_rewrite, texts)
             result.write_revisions += 1
             game = build_game(scene, plan_levels, texts, meta)

@@ -121,6 +121,8 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
         gr.Markdown("## 4. AI 出題與驗證")
         with gr.Row():
             theme = gr.Textbox(label="遊戲主題", value="偵探")
+            style = gr.Radio([("謎語（比喻、擬人、諧音）", "riddle"), ("直述", "plain")], value="riddle",
+                             label="線索風格")
             remote = gr.Checkbox(label="遠端示範模式（只用照片看得清楚的物品）", value=False)
         gen_btn = gr.Button("AI 出題", variant="primary")
         gen_status = gr.Markdown()
@@ -193,7 +195,7 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
 
         save_btn.click(on_save, [table, draft_state, photos_state], [scene_path_state, save_status])
 
-        def on_generate(scene_path, thm, rmt):
+        def on_generate(scene_path, thm, stl, rmt):
             if not scene_path:
                 return "", [], "請先儲存場景。"
             scene_dir = Path(scene_path).parent
@@ -201,7 +203,8 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
             if len(build_candidates(scene, remote=rmt)) < 3:
                 return "", [], "✗ 可出題的物品少於 3 個：請確認更多物品，並替它們填上可讀數值與說明。"
             try:
-                result = run_once(scene, text_llm_factory(), "pipeline", 3, thm or None, text_model, remote=rmt)
+                result = run_once(scene, text_llm_factory(), "pipeline", 3, thm or None, text_model, remote=rmt,
+                                  style=stl or "riddle")
             except PlannerError as exc:
                 return "", [], f"✗ {exc}"
             game_path, trace = save_outputs(result, scene_dir, log_root / "generations")
@@ -212,7 +215,7 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
                                 "請在現場（或用照片）確認每一關只會指到一個物品，再核准。"])
             return str(game_path or ""), rows, text
 
-        gen_btn.click(on_generate, [scene_path_state, theme, remote], [game_path_state, levels, gen_status])
+        gen_btn.click(on_generate, [scene_path_state, theme, style, remote], [game_path_state, levels, gen_status])
 
         def on_approve(game_path, name):
             if not game_path:

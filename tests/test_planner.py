@@ -345,3 +345,36 @@ def test_crashed_runs_do_not_count_as_failures():
     ]
     row = summarise(rows)["pipeline"]
     assert row["completed"] == 1 and row["crashed"] == 1 and row["pass_rate"] == 1.0 and row["avg_api_calls"] == 2
+
+
+# ---- 謎語風格 -----------------------------------------------------------------
+def test_riddle_style_changes_only_the_writer_prompt():
+    from roomquest.planner import RIDDLE_RULES, SYSTEM_PLAN
+
+    llm = ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    result = generate(SCENE, llm, style="riddle", seed=1)
+    assert result.passed, result.report.to_text()
+    assert llm.calls[0]["system"] == SYSTEM_PLAN                       # 規劃不變
+    assert RIDDLE_RULES in llm.calls[1]["system"]                      # 寫作加上謎語規則
+    brief = json.loads(llm.calls[1]["user"].split("關卡計畫：\n", 1)[1])
+    assert brief[0]["appearance"]["color"] == "粉紅色"                  # 給模型編謎面的外觀素材
+    assert result.game["generated_by"]["style"] == "riddle"
+    assert result.game["levels"][0]["answer"] == "6"                    # 答案仍由程式計算
+
+
+def test_plain_style_is_default_and_unknown_style_is_rejected():
+    from roomquest.planner import RIDDLE_RULES
+
+    llm = ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    result = generate(SCENE, llm, seed=1)
+    assert RIDDLE_RULES not in llm.calls[1]["system"] and "appearance" not in llm.calls[1]["user"]
+    assert result.game["generated_by"]["style"] == "plain"
+    with pytest.raises(ValueError):
+        generate(SCENE, ScriptedLLM(), style="pun")
+
+
+def test_count_answers_have_a_chinese_label():
+    from roomquest.planner import answer_label
+
+    assert "數數看" in answer_label({"count": 3}, "count")
+    assert answer_label({"answer_labels": {"count": "吊燈的數量"}}, "count") == "吊燈的數量"

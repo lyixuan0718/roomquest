@@ -41,6 +41,7 @@ Colab：開啟 `notebooks/RoomQuest_01_verifier_player.ipynb`，從上到下執�
 ```bash
 export GROQ_API_KEY=...                                  # Colab 改用 Secrets，見 notebooks/RoomQuest_02_ai_planner.ipynb
 python -m roomquest.generate --theme 偵探                 # 產生到 data/scenes/classroom-b0203/generated/
+python -m roomquest.generate --theme 偵探 --style riddle  # 謎語風格的線索
 python app_player.py --game generated/<遊戲>.json --preview --remote   # 主持人預覽
 python -m roomquest.approve data/scenes/classroom-b0203/generated/<遊戲>.json --by 李怡萱
 python -m roomquest.experiment --runs 5                   # 三種出題方式比較
@@ -52,6 +53,8 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 | 第一階段規劃 | AI | 選物品、條件、答案欄位；**答案由程式從場景資料計算** |
 | 計畫驗證 | Python | 不通過就把錯誤碼與原因退回 AI，只改失敗的關卡；已通過的關卡強制保留（最多 2 次） |
 | 第二階段寫作 | AI | 線索與 3 層提示；缺漏、驗證錯誤或線索寫出答案時退回一次 |
+
+**線索風格**：`plain`（直述）或 `riddle`（謎語）。謎語風格用比喻、擬人或諧音描述物品，讓玩家先猜出是哪個東西；要讀或要數什麼仍要說清楚，諧音只用在線索、不影響答案。規劃時會混合「數數量」與「讀數字」兩種玩法。驗證器只檢查結構與答案，謎語好不好猜要靠主持人預覽與實際遊玩（完成率、提示使用次數）。
 | 核准 | 主持人 | 預覽後執行 `roomquest.approve`；核准前會重新驗證 |
 
 每次生成的 prompt、模型回覆與驗證結果都存在 `logs/generations/`，比較實驗存在 `logs/experiments/`。

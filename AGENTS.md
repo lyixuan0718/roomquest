@@ -22,13 +22,19 @@ roomquest/planner.py     AI 出題：候選工具、兩階段規劃、驗證回�
 roomquest/generate.py    產生遊戲的命令列入口
 roomquest/approve.py     主持人核准（核准前重新驗證）
 roomquest/experiment.py  三種出題方式的比較實驗
+roomquest/parser.py      照片 → scene.json 草稿（視覺模型）
+roomquest/parse_eval.py  解析草稿與主持人確認版本的比較
+roomquest/host.py        主持人表格 ⇄ 場景、儲存場景、修改紀錄
+roomquest/host_ui.py     Gradio 主持人頁
 app_player.py            啟動玩家模式
+app_host.py              啟動主持人頁
 data/scenes/<scene_id>/  scene.json + game.json
 tests/                   pytest
 notebooks/               Colab 入口（課程格式，一格一格附說明）
 logs/plays/              遊玩紀錄 JSONL
 logs/generations/        AI 生成過程（prompt、回覆、驗證結果）
 logs/experiments/        比較實驗結果
+logs/parses/             照片解析紀錄、解析評估、主持人修改紀錄
 docs/                    實測發現與修正紀錄（事後分析，不改動原始紀錄）
 ```
 
@@ -38,6 +44,12 @@ docs/                    實測發現與修正紀錄（事後分析，不改動�
 - AI 生成的遊戲 `approval` 為「待主持人核准」，玩家端拒絕載入；核准只能透過 `roomquest.approve`。
 - 生成紀錄不得包含 API key；測試用假模型，不在測試裡呼叫真實 API。
 - 給模型看的答案欄位一律用 `answer_labels` 的中文說明，不直接給英文欄位名稱。
+
+## 照片解析的規則
+- 解析草稿的物品一律 `confirmed: false`；只有主持人能把物品改成已確認。
+- 程式不替模型選值：不同照片讀到不同數值時，兩個值都寫進 `unsure` 給主持人。
+- 照片存進 repo 前一律經過 `parser.prepare_photo()`（轉正、去 EXIF）；人臉與個資仍由主持人處理。
+- 主持人頁會顯示答案，`launch()` 不要開放 `allowed_paths`。
 
 ## 新增場景
 1. 建立 `data/scenes/<scene_id>/`，`scene_id` 使用小寫英文與連字號。

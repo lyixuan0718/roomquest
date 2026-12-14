@@ -15,11 +15,12 @@
 | `roomquest/play.py` + 玩家介面 | 完成 | Gradio；答案只留在伺服器端；記錄遊玩事件 |
 | 真實教室場景 B0203 | 測試中 | 2026-11-24 現場拍攝、主持人確認 16 個物品；三關已通過驗證，**尚未有人實際遊玩** |
 | 示意場景 B305 | 示意案例 | 測試與 Colab 示範用，非真實教室 |
-| `planner.py`（AI 出題） | 完成，尚未用真實模型實測 | 候選工具 + 兩階段規劃 + 程式驗證回饋；用假模型回覆測試 |
+| `planner.py`（AI 出題） | 完成，已實測 | 候選工具 + 兩階段規劃 + 程式驗證回饋；12/14 用 gpt-oss-120b 實測 15 次 |
 | 主持人核准 | 完成 | AI 生成的遊戲要預覽、核准後，玩家端才能載入 |
-| 比較實驗 | 完成，尚未執行 | baseline / no_reflection / pipeline 三種方式比較 |
-| `parser.py`（照片解析） | 未開始 | 視覺模型；失敗時改由主持人手動輸入 |
-| 主持人介面 | 未開始 | 編輯場景、生成、驗證報告、核准匯出 |
+| 比較實驗 | 完成，已執行 | baseline / no_reflection / pipeline 各 5 次，見 docs/experiment-2026-12-14.md |
+| `parser.py`（照片解析） | 完成，尚未用真實模型實測 | 視覺模型產生場景草稿，物品一律未確認；用假模型測試 |
+| `parse_eval.py`（解析品質） | 完成 | 和主持人確認的 B0203 比較：找到幾個物品、可出題的數值讀對幾個 |
+| 主持人頁 `app_host.py` | 完成 | 照片上傳／鏡頭 → AI 解析 → 表格修改確認 → 儲存 → AI 出題 → 驗證 → 核准 |
 
 ## 快速開始
 
@@ -59,6 +60,27 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 - 遇到 Groq 限流會自動等待後重試；比較實驗預設每次間隔 20 秒，統計時把「沒跑起來」和「未通過」分開。
 - 實測發現與修正紀錄：[docs/findings-2026-12-14.md](docs/findings-2026-12-14.md)
 - 比較實驗結果（報告用表格與圖）：[docs/experiment-2026-12-14.md](docs/experiment-2026-12-14.md)
+
+## 照片 → 場景（需要 Groq API key）
+
+```bash
+python -m roomquest.parser --scene-id b0203-parsed --from-scene data/scenes/classroom-b0203/scene.json
+python -m roomquest.parse_eval logs/parses/<解析紀錄>.json data/scenes/classroom-b0203/scene.json
+python app_host.py --share                                # 主持人頁（會顯示答案，連結只給主持人）
+```
+
+Colab：`notebooks/RoomQuest_03_photo_parser.ipynb`。
+
+| 步驟 | 誰做 | 說明 |
+|---|---|---|
+| 照片解析 | 視覺模型 | 每 3 張一組；列出物品、逐字抄下的文字與數字、看不清楚需要現場確認的地方 |
+| 合併 | Python | 同名同位置的物品合併；不同照片讀到不同數值時**兩個都留給主持人**，不替模型選 |
+| 確認 | 主持人 | 在表格修改，並勾選「已確認」；只有已確認的物品會拿去出題 |
+| 儲存 | Python | 照片轉正、去掉 EXIF（含 GPS）；記錄主持人改了哪些地方（`logs/parses/*-edits-*.json`） |
+
+- 解析草稿的物品一律 `confirmed: false`；缺少名稱或位置的物品不收，寫進待處理清單。
+- 主持人頁不會覆蓋手工建立的場景（沒有 `parsed_by` 的 scene.json，例如 B0203）。
+- 預設視覺模型 `groq:qwen/qwen3.8-27b`（Groq 文件 2026-12 列出的視覺模型，一次最多 3 張圖）；模型下架時改 `--vision-model`。
 
 ## 遊玩模式
 

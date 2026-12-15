@@ -177,3 +177,16 @@ def test_number_words_and_quantity_mentions():
     assert quantity_mentions("四把鑰匙排成列", 4) == ["四把"]
     assert quantity_mentions("第三關：找到白色面板", 3) == []          # 「第三」不是數量
     assert quantity_mentions("共 16 個孔", 16) == ["16 個"]
+
+
+def test_left_right_in_clue_is_a_warning():
+    game = copy.deepcopy(GAME)
+    game["levels"][0]["hints"][0] = "在門的右邊。"
+    issues = [i for i in verify(SCENE, game).issues if i.code == "DIRECTION_WORD"]
+    assert issues and issues[0].severity == "warning" and issues[0].step == 1
+
+
+def test_same_object_in_two_levels_is_an_error():
+    game = copy.deepcopy(GAME)
+    game["levels"][1]["answer_source"] = dict(game["levels"][0]["answer_source"])
+    assert "REPEATED_OBJECT" in [i.code for i in verify(SCENE, game).errors]

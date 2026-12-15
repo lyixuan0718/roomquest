@@ -39,7 +39,7 @@ GOOD_PLAN = {"levels": [
 ]}
 
 GOOD_TEXT = {"title": "B0203 密碼", "story": "只要觀察，不要觸碰設備。", "levels": [
-    {"step": 1, "clue": "找到黑板上那張粉紅色的紙，讀出分機號碼的最後一個數字。", "hints": ["在黑板上", "右上角", "看括號裡的分機"]},
+    {"step": 1, "clue": "找到黑板上那張粉紅色的紙，讀出分機號碼的最後一個數字。", "hints": ["在黑板上", "靠近窗邊的角落", "看括號裡的分機"]},
     {"step": 2, "clue": "窗邊角落高處的白色箱子，側面有幾條直的通風孔？", "hints": ["往窗邊看", "抬頭", "上下兩排加起來"]},
     {"step": 3, "clue": "離開前，看前門外標示教室的牌子，最後一個數字是什麼？", "hints": ["在教室外", "前門旁的牆", "看教室編號"]},
 ]}
@@ -378,3 +378,62 @@ def test_count_answers_have_a_chinese_label():
 
     assert "數數看" in answer_label({"count": 3}, "count")
     assert answer_label({"answer_labels": {"count": "吊燈的數量"}}, "count") == "吊燈的數量"
+
+
+# ---- 主持人退回修改 -------------------------------------------------------------
+def _base_game():
+    return generate(SCENE, ScriptedLLM(GOOD_PLAN, GOOD_TEXT), seed=1).game
+
+
+def test_host_feedback_rewrites_only_the_commented_level():
+    from roomquest.planner import revise_game
+
+    game = _base_game()
+    new_text = {"levels": [{"step": 2, "clue": "窗邊角落高處的白色箱子，數一數側面直的通風孔。",
+                            "hints": ["往窗邊看", "窗簾上方", "上下兩排加起來"]}]}
+    llm = ScriptedLLM(new_text)
+    result = revise_game(SCENE, game, llm, {2: "提示太難，請說明在窗簾上方"}, what="write")
+    assert result.passed, result.report.to_text()
+    assert len(llm.calls) == 1 and "提示太難" in llm.calls[0]["user"]
+    levels = result.game["levels"]
+    assert levels[0]["clue"] == game["levels"][0]["clue"] and levels[2]["clue"] == game["levels"][2]["clue"]
+    assert levels[1]["hints"][1] == "窗簾上方" and levels[1]["answer"] == game["levels"][1]["answer"]
+    meta = result.game["generated_by"]
+    assert meta["revised_from"] == game["game_id"] and meta["host_feedback"] == {"2": "提示太難，請說明在窗簾上方"}
+    assert result.game["approval"] == "待主持人核准"
+
+
+def test_host_feedback_can_replace_a_level():
+    from roomquest.planner import revise_game
+
+    game = _base_game()
+    eraser = next(c for c in build_candidates(SCENE) if c["object_id"] == "obj_03")
+    source = next(s for s in eraser["answer_sources"] if s["field"] == "attributes.model" and s["transform"] == "last_digit")
+    new_plan = plan_with(3, object_id="obj_03", constraints=eraser["unique_constraints"][0],
+                         answer_field=source["field"], transform=source["transform"])
+    new_text = {"levels": [{"step": 3, "clue": "前門旁會吸粉筆灰的機器，型號最後一個數字是什麼？",
+                            "hints": ["門邊", "清板擦用的", "看型號"]}]}
+    llm = ScriptedLLM(new_plan, new_text)
+    result = revise_game(SCENE, game, llm, {3: "門牌太簡單，換一個物品"}, what="plan")
+    assert result.passed, result.report.to_text()
+    assert "門牌太簡單" in llm.calls[0]["user"]
+    assert [lv["references"][0]["object_id"] for lv in result.game["levels"]] == ["obj_01", "obj_02", "obj_03"]
+    assert result.game["levels"][2]["answer"] == "8"                     # 答案仍由程式計算
+    assert result.game["levels"][0]["clue"] == game["levels"][0]["clue"]  # 沒意見的關卡不動
+
+
+def test_host_feedback_needs_at_least_one_comment():
+    from roomquest.planner import revise_game
+
+    with pytest.raises(ValueError):
+        revise_game(SCENE, _base_game(), ScriptedLLM(), {1: "  "})
+
+
+def test_left_right_in_hints_triggers_one_rewrite():
+    text = json.loads(json.dumps(GOOD_TEXT))
+    text["levels"][0]["hints"][1] = "黑板右上角"
+    fixed = {"levels": [{"step": 1, "clue": GOOD_TEXT["levels"][0]["clue"], "hints": ["在黑板上", "靠窗那一側的上方", "看分機"]}]}
+    llm = ScriptedLLM(GOOD_PLAN, text, fixed)
+    result = generate(SCENE, llm, seed=1)
+    assert result.write_revisions == 1 and "DIRECTION_WORD" in llm.calls[2]["user"]
+    assert "DIRECTION_WORD" not in [i.code for i in result.report.warnings]

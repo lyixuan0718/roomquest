@@ -413,6 +413,11 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
     if jargon:
         report.add("JARGON_IN_TEXT", f"線索或提示出現程式用語 {jargon}，玩家看不懂；請改成現場看得到的描述。",
                    step=step, words=jargon)
+    texts = [("線索", clue)] + [(f"第 {i} 層提示", h) for i, h in enumerate(level.get("hints", []), 1) if isinstance(h, str)]
+    sides = [name for name, text in texts if re.search(r"[左右](?!右)", text)]
+    if sides:
+        report.add("DIRECTION_WORD", f"{'、'.join(sides)}用了左右；玩家站的方向不同就會相反，"
+                   "請改成旁邊、上方、之間或靠近哪個固定的東西。", step=step, severity="warning")
     answer = str(level["answer"]).strip()
     source = level.get("answer_source") or {}
     target = objects.get(source.get("object_id"))
@@ -455,6 +460,7 @@ def verify(scene: Any, game: Any, remote: bool = False) -> Report:
         report.add("BAD_DEPENDENCY", f"關卡編號必須從 1 開始連續，目前是 {steps}。")
 
     answers: dict[int, str] = {}
+    used_by: dict[str, int] = {}
     for index, level in enumerate(game["levels"], start=1):
         if not check_level_schema(level, index, report):
             continue
@@ -469,6 +475,12 @@ def verify(scene: Any, game: Any, remote: bool = False) -> Report:
                 report.add("REMOTE_NOT_VISIBLE", f"遠端模式的照片裡看不清楚「{objects[obj_id]['name']}」的答案；"
                            "請改用照片看得清楚的物品，或補拍近拍並在 photos 的 shows 標記。", step=step, object_id=obj_id)
         answers[step] = level["answer"]
+        used = level["answer_source"].get("object_id")
+        if used in used_by:
+            report.add("REPEATED_OBJECT", f"第 {used_by[used]} 關已經用過「{objects.get(used, {}).get('name', used)}」；"
+                       "每一關請用不同的物品。", step=step, object_id=used)
+        else:
+            used_by[used] = step
 
     code_from = game.get("final_code_from")
     final_code = game.get("final_code")

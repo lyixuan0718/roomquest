@@ -243,6 +243,7 @@ SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程
 4. 線索不可以寫出答案。要數數量的關卡（what_to_read 是總數或數量），線索與提示都不能用任何方式說出那個數量：
    阿拉伯數字、中文數字、「兩」「雙」都不行，也不要用數量描述物品（例如不要寫「四鍵」「兩個按鈕」）。
 5. 外觀只能用計畫裡給的資訊（顏色、位置、用途、appearance）；資料沒寫的形狀、材質、大小不要自己補（例如不要說它是圓的）。
+   位置不要用左、右（玩家站的方向不同就會相反）；條件裡寫了左右，請改成「旁邊」「上方」「之間」或靠近哪個固定的東西。
 6. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
    線索與提示都不可以出現程式用語（例如英文欄位名稱、obj_01、「欄位」「屬性」）；what_to_read 說明的就是玩家在現場要讀的東西。
 7. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
@@ -269,6 +270,7 @@ RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、
    比喻之後，提示要能把玩家帶回正確的物品。"""
 
 STYLES = {"plain": "直述", "riddle": "謎語"}
+REWRITE_WARNINGS = {"ANSWER_IN_CLUE", "DIRECTION_WORD"}  # 這些警告也會讓寫作退回一次
 
 TRANSFORM_WORDS = {"identity": "整個值", "last_digit": "最後一個數字", "digits": "其中所有數字依序組合"}
 
@@ -484,11 +486,11 @@ def generate(scene: dict[str, Any], llm: LLM, n_levels: int = 3, max_revisions: 
 
         # 文字回饋：缺漏、驗證錯誤、或線索寫出答案時，退回一次
         needs_rewrite = sorted(set(missing) | set(report.failed_steps())
-                               | {i.step for i in report.warnings if i.code == "ANSWER_IN_CLUE" and i.step})
+                               | {i.step for i in report.warnings if i.code in REWRITE_WARNINGS and i.step})
         if needs_rewrite and max_revisions > 0:
             problems = [f"- 第 {s} 關：線索或提示缺漏，或格式不對。" for s in missing]
             problems += [f"- 第 {i.step} 關 [{i.code}]：{i.message}" for i in report.issues
-                         if i.step in needs_rewrite and (i.severity == "error" or i.code == "ANSWER_IN_CLUE")]
+                         if i.step in needs_rewrite and (i.severity == "error" or i.code in REWRITE_WARNINGS)]
             user = (f"{write_user}\n\n你上一版寫的內容：\n{json.dumps(written, ensure_ascii=False)}\n\n"
                     f"以下問題需要修正，只重寫第 {needs_rewrite} 關：\n" + "\n".join(problems))
             rewritten = session.ask_json("write_revision", system_write, user, 0.6)
@@ -526,6 +528,104 @@ def generate_baseline(scene: dict[str, Any], llm: LLM, n_levels: int = 3,
                                 "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "remote_ready": remote}
         result.game, result.report = game, verify(scene, game, remote=remote)
         result.first_plan_codes = [i.code for i in result.report.errors]
+    except PlannerError as exc:
+        result.error = str(exc)
+    result.seconds = time.time() - started
+    return result
+
+
+# ---- 主持人退回修改 ---------------------------------------------------------
+def game_to_plan(game: dict[str, Any]) -> list[dict[str, Any]]:
+    """從 game.json 取回每關的計畫（物品、條件、答案欄位），讓修改時不用重新規劃已滿意的關卡。"""
+    plan = []
+    for lv in game["levels"]:
+        ref = (lv.get("references") or [{}])[0]
+        source = lv.get("answer_source") or {}
+        plan.append({"object_id": ref.get("object_id"), "constraints": ref.get("constraints") or {},
+                     "answer_field": source.get("field", ""), "transform": source.get("transform", "identity"),
+                     "actions": lv.get("actions") or ["observe"]})
+    return plan
+
+
+def revise_game(scene: dict[str, Any], game: dict[str, Any], llm: LLM, feedback: dict[int, str],
+                what: str = "write", style: str | None = None, remote: bool | None = None,
+                model_name: str | None = None, max_revisions: int = 2) -> GenerationResult:
+    """依主持人意見修改指定的關卡（Human-in-the-loop 的 Reflection）。
+    what="write"：保留物品與答案，只重寫線索與提示；what="plan"：換掉這幾關的物品或答案，再寫線索。
+    其他關卡原封不動；答案一樣由程式計算，修改後重新驗證。"""
+    if what not in ("write", "plan"):
+        raise ValueError("what 只能是 write（重寫線索）或 plan（換題）。")
+    feedback = {int(s): str(t).strip() for s, t in feedback.items() if str(t).strip()}
+    if not feedback:
+        raise ValueError("請至少替一關寫下意見。")
+    old_meta = game.get("generated_by", {})
+    style = style or old_meta.get("style", "plain")
+    remote = bool(old_meta.get("remote_ready")) if remote is None else remote
+    result = GenerationResult(game=None, report=None, mode=f"host_{what}")
+    started = time.time()
+    session = _Session(llm, result)
+    plan_levels = game_to_plan(game)
+    n_levels = len(plan_levels)
+    steps = sorted(s for s in feedback if 1 <= s <= n_levels)
+    texts = {lv["step"]: {"clue": lv["clue"], "hints": list(lv["hints"])} for lv in game["levels"]}
+    meta = {"game_id": f"{scene['scene_id']}-gen-{time.strftime('%Y%m%d-%H%M%S')}",
+            "title": game.get("title", "RoomQuest"), "story": game.get("story", ""),
+            "generated_by": dict(old_meta, model=model_name or getattr(llm, "model", old_meta.get("model", "unknown")),
+                                 created=time.strftime("%Y-%m-%dT%H:%M:%S%z"), style=style, remote_ready=remote,
+                                 revised_from=game.get("game_id"), host_feedback={str(s): feedback[s] for s in steps},
+                                 revision=what)}
+    notes = "\n".join(f"- 第 {s} 關：{feedback[s]}" for s in steps)
+    system_write = writer_system(style)
+    try:
+        if what == "plan":
+            candidates = build_candidates(scene, remote=remote)
+            context = (f"場景：{scene.get('title', scene['scene_id'])}\n遊戲範圍：{scene.get('play_area', '未指定')}\n"
+                       f"遊戲主題：{old_meta.get('theme') or '不限'}\n共 {n_levels} 關。\n\n"
+                       f"候選物品（由 Python 計算）：\n{json.dumps(candidates, ensure_ascii=False, indent=1)}")
+            user = (f"{context}\n\n目前的計畫：\n{json.dumps({'levels': plan_levels}, ensure_ascii=False)}\n\n"
+                    f"主持人看過之後，對下面幾關不滿意：\n{notes}\n"
+                    f"請換掉這幾關的物品（不要再用原本的物品，也不要用其他關卡已經用的物品），"
+                    f"輸出完整的 levels（共 {n_levels} 關），只修改第 {steps} 關。")
+            revised = {i: lv for i, lv in enumerate(_plan_levels(session.ask_json("host_replan", SYSTEM_PLAN, user, 0.6)), 1)}
+            plan_levels = [revised.get(s, plan_levels[s - 1]) if s in steps else plan_levels[s - 1]
+                           for s in range(1, n_levels + 1)]
+            report = verify(scene, build_game(scene, plan_levels, {}, meta), remote=remote)
+            rounds = 0
+            while not report.passed and rounds < max_revisions:
+                failed = [s for s in (report.failed_steps() or steps) if s in steps] or steps
+                user2 = (f"{user}\n\n你上一版的計畫：\n{json.dumps({'levels': plan_levels}, ensure_ascii=False)}\n\n"
+                         f"{report.to_feedback()}\n只修改第 {failed} 關。")
+                again = {i: lv for i, lv in enumerate(_plan_levels(session.ask_json("host_replan_revision", SYSTEM_PLAN, user2, 0.4)), 1)}
+                plan_levels = [again.get(s, plan_levels[s - 1]) if s in failed else plan_levels[s - 1]
+                               for s in range(1, n_levels + 1)]
+                rounds += 1
+                result.plan_revisions += 1
+                report = verify(scene, build_game(scene, plan_levels, {}, meta), remote=remote)
+            for s in steps:
+                texts.pop(s, None)
+        old_texts = {s: texts.get(s) for s in steps}
+        write_user = (f"遊戲主題：{old_meta.get('theme') or '不限'}\n遊戲範圍：{scene.get('play_area', '未指定')}\n"
+                      f"關卡計畫：\n{json.dumps(_writer_brief(scene, plan_levels, steps, style), ensure_ascii=False, indent=1)}")
+        if what == "write":
+            write_user += (f"\n\n上一版的文字：\n{json.dumps(old_texts, ensure_ascii=False)}\n\n"
+                           f"主持人看過之後的意見（請依意見重寫這幾關的線索與 3 層提示）：\n{notes}")
+        written = session.ask_json("host_write", system_write, write_user, 0.7)
+        missing = _apply_texts(written, steps, texts)
+        built = build_game(scene, plan_levels, texts, meta)
+        report = verify(scene, built, remote=remote)
+        redo = sorted(set(missing) | {s for s in report.failed_steps() if s in steps}
+                      | {i.step for i in report.warnings if i.code in REWRITE_WARNINGS and i.step in steps})
+        if redo:
+            problems = [f"- 第 {i.step} 關 [{i.code}]：{i.message}" for i in report.issues if i.step in redo]
+            problems += [f"- 第 {s} 關：線索或提示缺漏。" for s in missing]
+            rewritten = session.ask_json("host_write_revision", system_write,
+                                         f"{write_user}\n\n你剛寫的內容：\n{json.dumps(written, ensure_ascii=False)}\n\n"
+                                         f"驗證器發現的問題，只重寫第 {redo} 關：\n" + "\n".join(problems), 0.5)
+            _apply_texts(rewritten, redo, texts)
+            result.write_revisions += 1
+            built = build_game(scene, plan_levels, texts, meta)
+            report = verify(scene, built, remote=remote)
+        result.game, result.report = built, report
     except PlannerError as exc:
         result.error = str(exc)
     result.seconds = time.time() - started

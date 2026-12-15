@@ -292,3 +292,54 @@ def test_host_table_rejects_count_in_readings():
 def test_reading_found_in_multi_line_text():
     assert reading_found("Point", {"attributes": {}, "text": "Point\nDF-168"})
     assert not reading_found("B0203", {"attributes": {"room_number": "B2023"}, "text": "B2023 教室"})
+
+
+def test_later_batches_see_objects_found_so_far_and_same_names_merge():
+    second = {"objects": [dict(NOTICE, region="黑板上方", seen_in=["04_front_door.jpg"])]}
+    result, llm = run_fake({"objects": [NOTICE]}, second, photos=PHOTOS[:4])
+    assert "前面幾組照片已經找到" not in llm.calls[0]["user"]
+    assert "粉紅色公告（黑板右上角）" in llm.calls[1]["user"]
+    notices = [o for o in result.scene["objects"] if o["name"] == "粉紅色公告"]
+    assert len(notices) == 1 and any("位置" in u for u in notices[0]["unsure"])
+
+
+def test_similar_names_and_left_right_are_flagged_for_the_host():
+    desk1 = {"name": "講桌", "category": "桌子", "region": "黑板前", "seen_in": []}
+    desk2 = {"name": "講桌桌面", "category": "桌子", "region": "右側牆邊", "seen_in": []}
+    result, _ = run_fake({"objects": [desk1, desk2]}, photos=PHOTOS[:1])
+    a, b = result.scene["objects"]
+    assert any("obj_02" in u and "併入" in u for u in a["unsure"])
+    assert any("左右" in u for u in b["unsure"])
+
+
+def test_host_merge_column_combines_duplicate_rows():
+    from roomquest.host import COLUMNS, rows_to_scene, scene_to_rows
+
+    lamp_a = {"name": "吊燈", "category": "燈", "region": "吧台上方", "count": 3, "seen_in": ["01_front_wall.jpg"]}
+    lamp_b = {"name": "吧台吊燈", "category": "燈", "region": "吧台上方", "count": 3, "seen_in": ["02_window_wall.jpg"],
+              "readings": [{"key": "brand", "value": "IKEA", "label": "燈座上的品牌"}]}
+    result, _ = run_fake({"objects": [lamp_a, lamp_b]}, photos=PHOTOS[:1])
+    rows = scene_to_rows(result.scene)
+    rows[1][COLUMNS.index("併入")] = "obj_01"
+    scene, errors = rows_to_scene(rows, result.scene)
+    assert errors == []
+    assert [o["id"] for o in scene["objects"]] == ["obj_01"]
+    assert scene["objects"][0]["attributes"] == {"brand": "IKEA"}
+    rows[1][COLUMNS.index("併入")] = "obj_09"
+    assert any("找不到" in e for e in rows_to_scene(rows, result.scene)[1])
+
+
+def test_host_text_edits_and_feedback_rows(tmp_path):
+    from roomquest.host import apply_text_edits, feedback_from_rows, game_to_rows, log_review
+
+    game = json.loads((ROOT / "data/scenes/classroom-b0203/game.json").read_text(encoding="utf-8"))
+    rows = game_to_rows(game, GOLD)
+    assert rows[0][6].startswith("粉紅色公告")
+    rows[0][1] = "新的線索"
+    rows[2][7] = "提示 2 太直接"
+    edited, changes = apply_text_edits(game, rows)
+    assert edited["levels"][0]["clue"] == "新的線索" and changes[0]["field"] == "clue"
+    assert edited["levels"][0]["answer"] == game["levels"][0]["answer"]
+    assert feedback_from_rows(rows) == {3: "提示 2 太直接"}
+    path = log_review(tmp_path, "classroom-b0203", {"action": "reject", "feedback": {"3": "提示 2 太直接"}})
+    assert json.loads(path.read_text(encoding="utf-8").splitlines()[0])["action"] == "reject"

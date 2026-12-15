@@ -35,6 +35,7 @@ logs/plays/              遊玩紀錄 JSONL
 logs/generations/        AI 生成過程（prompt、回覆、驗證結果）
 logs/experiments/        比較實驗結果
 logs/parses/             照片解析紀錄、解析評估、主持人修改紀錄
+logs/reviews/            主持人審題紀錄（改字、依意見重寫或換題、不核准、核准）
 docs/                    實測發現與修正紀錄（事後分析，不改動原始紀錄）
 ```
 
@@ -50,6 +51,10 @@ docs/                    實測發現與修正紀錄（事後分析，不改動�
 - 程式不替模型選值：不同照片讀到不同數值時，兩個值都寫進 `unsure` 給主持人。
 - 照片存進 repo 前一律經過 `parser.prepare_photo()`（轉正、去 EXIF）；人臉與個資仍由主持人處理。
 - 主持人頁會顯示答案，`launch()` 不要開放 `allowed_paths`。
+
+## 主持人審題的規則
+- 主持人的意見只修改有意見的關卡（`planner.revise_game`）；答案仍由程式計算，修改後重新驗證，新版本另存，不覆蓋舊版。
+- 主持人直接改的文字一樣要重新驗證；不核准要寫原因。所有審題動作都寫進 `logs/reviews/`。
 
 ## 新增場景
 1. 建立 `data/scenes/<scene_id>/`，`scene_id` 使用小寫英文與連字號。

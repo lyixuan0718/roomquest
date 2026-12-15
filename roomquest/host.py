@@ -18,9 +18,9 @@ from .verifier import Report, check_scene
 
 # 主持人最常看、最常改的欄位放前面：確認與否、名稱位置、讀數、待確認事項
 COLUMNS = ["id", "已確認", "名稱", "位置", "可讀數值", "數值說明", "待確認事項", "顏色", "類別", "用途",
-           "數量", "照片文字", "會被移動", "內容會變", "出現在照片"]
+           "數量", "照片文字", "會被移動", "內容會變", "出現在照片", "併入"]
 DATATYPES = ["str", "bool", "str", "str", "str", "str", "str", "str", "str", "str",
-             "number", "str", "bool", "bool", "str"]
+             "number", "str", "bool", "bool", "str", "str"]
 SPLIT = re.compile(r"[；;\n]+")
 LIST_SPLIT = re.compile(r"[、，,]+")
 
@@ -42,7 +42,7 @@ def scene_to_rows(scene: dict[str, Any]) -> list[list[Any]]:
             "顏色": obj.get("color", ""), "類別": obj.get("category", ""), "用途": "、".join(obj.get("use", [])),
             "數量": obj.get("count", 1), "照片文字": obj.get("text") or "",
             "會被移動": bool(obj.get("movable")), "內容會變": bool(obj.get("dynamic")),
-            "出現在照片": "、".join(obj.get("seen_in", [])),
+            "出現在照片": "、".join(obj.get("seen_in", [])), "併入": "",
         }
         rows.append([cells[c] for c in COLUMNS])
     return rows
@@ -88,6 +88,7 @@ def rows_to_scene(rows: list[list[Any]], base: dict[str, Any]) -> tuple[dict[str
     used_ids = {str(_cell(r, "id")).strip() for r in rows if _cell(r, "id")} | set(base_objects)
     next_index = 1
     objects = []
+    merges: dict[str, str] = {}
     for line, row in enumerate(rows, start=1):
         if not any(str(_cell(row, c) or "").strip() for c in ("id", "名稱", "位置", "可讀數值", "數值說明", "照片文字")):
             continue  # 空白列（或被清空、等於刪除的列）
@@ -146,11 +147,16 @@ def rows_to_scene(rows: list[list[Any]], base: dict[str, Any]) -> tuple[dict[str
         unsure = [u.strip() for u in SPLIT.split(str(_cell(row, "待確認事項") or "")) if u.strip()]
         if unsure:
             obj["unsure"] = unsure
+        target = str(_cell(row, "併入") or "").strip()
+        if target:
+            merges[obj_id] = target
         objects.append(obj)
 
     ids = [o["id"] for o in objects]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         errors.append(f"物品 id {dup} 重複。")
+    objects = _apply_merges(objects, merges, errors)
+    ids = [o["id"] for o in objects]
     kept = set(ids)
     for obj in objects:  # 刪掉的物品，指向它的關係也一起拿掉
         obj["relations"] = [r for r in obj["relations"] if r.get("object") in kept]
@@ -161,6 +167,34 @@ def rows_to_scene(rows: list[list[Any]], base: dict[str, Any]) -> tuple[dict[str
         name = Path(photo["file"]).name
         photo["shows"] = [o["id"] for o in objects if name in o.get("seen_in", []) and o["attributes"]]
     return scene, errors
+
+
+def _apply_merges(objects: list[dict[str, Any]], merges: dict[str, str], errors: list[str]) -> list[dict[str, Any]]:
+    """主持人在「併入」欄填了目標 id：把這列併進目標（合併出現的照片與目標沒有的讀數），再刪掉這列。"""
+    by_id = {o["id"]: o for o in objects}
+    for source, target in merges.items():
+        if target not in by_id or target == source:
+            errors.append(f"{source} 的「併入」寫了 {target}，但找不到這個物品 id。")
+            continue
+        if target in merges:
+            errors.append(f"{source} 要併入 {target}，但 {target} 自己也要併入別的物品；請直接併到最後保留的那一個。")
+            continue
+        src, dst = by_id[source], by_id[target]
+        dst["seen_in"] += [f for f in src.get("seen_in", []) if f not in dst["seen_in"]]
+        for key, value in src.get("attributes", {}).items():
+            if key not in dst["attributes"]:
+                dst["attributes"][key] = value
+                label = (src.get("answer_labels") or {}).get(f"attributes.{key}")
+                if label:
+                    dst.setdefault("answer_labels", {})[f"attributes.{key}"] = label
+            elif str(dst["attributes"][key]) != str(value):
+                errors.append(f"{source} 併入 {target} 時，{key} 的值不同（{value} / {dst['attributes'][key]}）；"
+                              f"請先把兩列改成一樣，或刪掉其中一個。")
+    gone = {s for s, t in merges.items() if t in by_id and t != s and t not in merges}
+    for obj in objects:
+        obj["relations"] = [dict(r, object=merges.get(r.get("object"), r.get("object"))) if r.get("object") in gone else r
+                            for r in obj.get("relations", [])]
+    return [o for o in objects if o["id"] not in gone]
 
 
 # ---- 主持人修改紀錄 -----------------------------------------------------------
@@ -227,3 +261,57 @@ def save_scene(scene: dict[str, Any], photo_paths: list[str | Path], scenes_root
                                           "draft": draft, "final": scene}, ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")
     return target, report, edits_path
+
+
+# ---- 主持人審題 ---------------------------------------------------------------
+LEVEL_COLUMNS = ["關", "線索", "提示 1", "提示 2", "提示 3", "答案", "物品", "主持人意見"]
+
+
+def game_to_rows(game: dict[str, Any], scene: dict[str, Any]) -> list[list[Any]]:
+    names = {o["id"]: o["name"] for o in scene.get("objects", [])}
+    rows = []
+    for lv in game.get("levels", []):
+        hints = list(lv.get("hints", [])) + ["", "", ""]
+        obj_id = (lv.get("references") or [{}])[0].get("object_id", "")
+        rows.append([lv["step"], lv["clue"], hints[0], hints[1], hints[2], lv["answer"],
+                     f"{names.get(obj_id, '?')}（{obj_id}）", ""])
+    return rows
+
+
+def apply_text_edits(game: dict[str, Any], rows: list[list[Any]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """把主持人在表格裡直接改的線索、提示寫回遊戲。答案與物品不能在這裡改（要改請用「換題」）。"""
+    edited = copy.deepcopy(game)
+    changes = []
+    by_step = {int(r[0]): r for r in rows if r and str(r[0]).strip().isdigit()}
+    for lv in edited["levels"]:
+        row = by_step.get(lv["step"])
+        if row is None:
+            continue
+        clue = str(row[1] or "").strip()
+        hints = [str(h or "").strip() for h in row[2:5]]
+        hints = [h for h in hints if h]
+        if clue and clue != lv["clue"]:
+            changes.append({"step": lv["step"], "field": "clue", "before": lv["clue"], "after": clue})
+            lv["clue"] = clue
+        if hints and hints != lv["hints"]:
+            changes.append({"step": lv["step"], "field": "hints", "before": lv["hints"], "after": hints})
+            lv["hints"] = hints
+    if changes:
+        edited.setdefault("generated_by", {})["host_text_edits"] = \
+            edited.get("generated_by", {}).get("host_text_edits", 0) + len(changes)
+    return edited, changes
+
+
+def feedback_from_rows(rows: list[list[Any]]) -> dict[int, str]:
+    return {int(r[0]): str(r[7]).strip() for r in rows
+            if r and len(r) > 7 and str(r[0]).strip().isdigit() and r[7] is not None and str(r[7]).strip()
+            and str(r[7]).strip().lower() != "nan"}
+
+
+def log_review(log_dir: str | Path, scene_id: str, event: dict[str, Any]) -> Path:
+    """主持人每一次審題動作（直接改字、依意見重寫、換題、不核准、核准）都記一行，是報告的數據。"""
+    path = Path(log_dir) / f"{scene_id}-reviews.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), **event}, ensure_ascii=False) + "\n")
+    return path

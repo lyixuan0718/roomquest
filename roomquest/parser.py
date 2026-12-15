@@ -118,7 +118,8 @@ SYSTEM_PARSE = """你是 RoomQuest 的場景盤點員。RoomQuest 是在真實�
    螢幕上會變的數字（溫度、時間、水溫、電量）不要放進 readings。
 3. readings 是玩家可能被要求讀出或數出的值：key 用簡短英文 snake_case（例如 extension、model、room、label、vertical_vents），
    label 用中文說明這個值在物品上的什麼地方（例如「公告最後括號裡的分機號碼」），讓沒看過照片的人也知道要讀哪裡。
-4. region 用房間裡固定的大物件描述相對位置（例如「黑板右上角」「前門外」「講桌上」），不要用「照片左邊」這種說法。
+4. region 用房間裡固定、看得到的物件當參照描述位置（例如「黑板上方」「前門外」「講桌上」「吧台和洗手台之間」「天花板」）。
+   不要用左、右、前、後：照片從哪裡拍、玩家站在哪裡，左右就不同。上方、下方、旁邊、之間、靠近某物可以用。
 5. use 寫物品的用途（例如「提醒擦桌椅」「標示教室」）。
 6. movable：小東西、可以被拿走的（滑鼠、粉筆盒）為 true。dynamic：整個物品的內容都會變（黑板上的字、課程表、電視螢幕、日曆）才是 true；
    只有螢幕會變、機身上的編號或品牌固定的（例如飲水機、冷氣面板），dynamic 為 false，螢幕上的數字不要放進 readings。
@@ -135,9 +136,14 @@ SYSTEM_PARSE = """你是 RoomQuest 的場景盤點員。RoomQuest 是在真實�
   "movable": false, "dynamic": false, "seen_in": ["03_board.jpg"], "unsure": "看不清楚、需要現場確認的地方，沒有就留空"}]}"""
 
 
-def _user_prompt(batch: list[tuple[str, str]], context: str) -> str:
+def _user_prompt(batch: list[tuple[str, str]], context: str, known: list[dict[str, Any]] | None = None) -> str:
     lines = [f"空間說明：{context or '（主持人沒有填寫）'}", "這一組照片（依序對應附上的圖片）："]
     lines += [f"{i}. {name}：{caption or '（無說明）'}" for i, (name, caption) in enumerate(batch, start=1)]
+    if known:
+        # 同一個空間拍了很多角度：把前面找到的物品告訴模型，同一個東西沿用同一個名稱，程式才能合併
+        lines += ["", "前面幾組照片已經找到下列物品。如果這組照片裡看到的是同一個東西，name 與 region 請用完全相同的寫法；"
+                  "只有新的物品才取新名字："]
+        lines += [f"- {o['name']}（{o['region']}）" for o in known[:60]]
     return "\n".join(lines)
 
 
@@ -251,16 +257,23 @@ def _clean_object(raw: Any, batch_files: list[str], index: int, issues: list[str
 
 
 def _same_object(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    if _norm_name(a["name"]) != _norm_name(b["name"]):
-        return False
-    shared = set(a["attributes"]) & set(b["attributes"])
-    return _norm_name(a["region"]) == _norm_name(b["region"]) or any(
-        str(a["attributes"][k]) == str(b["attributes"][k]) for k in shared)
+    """同名就視為同一個物品（模型已被要求同一個東西沿用同一個名稱）；名稱相似的另外標給主持人。"""
+    return _norm_name(a["name"]) == _norm_name(b["name"])
+
+
+def _similar(a: str, b: str) -> bool:
+    x, y = set(_norm_name(a)), set(_norm_name(b))
+    return bool(x and y) and len(x & y) / len(x | y) >= 0.5
 
 
 def _merge_into(base: dict[str, Any], other: dict[str, Any]) -> None:
     """同一個物品出現在兩組照片：合併來源照片與讀數；數值不同時兩個都留給主持人確認。"""
     base["seen_in"] += [f for f in other["seen_in"] if f not in base["seen_in"]]
+    if other["count"] != base["count"] and max(other["count"], base["count"]) > 1:
+        base["unsure"].append(f"不同照片數到的數量不同：{base['count']} / {other['count']}，需現場確認")
+        base["count"] = max(base["count"], other["count"])
+    if _norm_name(other["region"]) != _norm_name(base["region"]) and other["region"] not in base.get("_regions", []):
+        base.setdefault("_regions", []).append(other["region"])
     for key, value in other["attributes"].items():
         if key not in base["attributes"]:
             base["attributes"][key] = value
@@ -286,6 +299,14 @@ def merge_objects(found: list[dict[str, Any]], issues: list[str]) -> list[dict[s
             merged.append(obj)
     for index, obj in enumerate(merged, start=1):
         obj["id"] = f"obj_{index:02d}"
+    for obj in merged:
+        others = [o for o in merged if o is not obj and o["category"] == obj["category"] and _similar(o["name"], obj["name"])]
+        for other in others:
+            obj["unsure"].append(f"可能和 {other['id']}「{other['name']}」是同一個；是的話在「併入」欄填 {other['id']}")
+        if obj.pop("_regions", None):
+            obj["unsure"].append("不同照片寫的位置不一樣，請確認位置描述")
+        if re.search(r"[左右]", obj["region"]):
+            obj["unsure"].append("位置用了左右；建議改成靠近哪個固定物件（玩家站的方向不同，左右會相反）")
     by_name = {}
     for obj in merged:
         by_name.setdefault(_norm_name(obj["name"]), []).append(obj["id"])
@@ -304,11 +325,6 @@ def merge_objects(found: list[dict[str, Any]], issues: list[str]) -> list[dict[s
             del obj["unsure"]
         if obj["text"] is None:
             del obj["text"]
-    names = [_norm_name(o["name"]) for o in merged]
-    for name in sorted({n for n in names if names.count(n) > 1}):
-        same = [o for o in merged if _norm_name(o["name"]) == name]
-        issues.append(f"有 {len(same)} 個物品都叫「{same[0]['name']}」（{', '.join(o['id'] for o in same)}）："
-                      "可能是同一個物品被重複列出，也可能是相似的干擾物，請主持人確認。")
     ordered = ["id", "name", "category", "use", "color", "region", "count", "text", "attributes", "answer_labels",
                "relations", "touchable", "movable", "dynamic", "confirmed", "seen_in", "unsure"]
     return [{k: o[k] for k in ordered if k in o} for o in merged]
@@ -342,7 +358,7 @@ def parse_photos(photos: list[str | Path], llm: VisionLLM, scene_id: str, title:
     while queue:
         batch_paths = queue.pop(0)
         batch = [(p.name, captions.get(p.name, "")) for p in batch_paths]
-        user = _user_prompt(batch, context)
+        user = _user_prompt(batch, context, [{"name": o["name"], "region": o["region"]} for o in found])
         images = [(p.name, encode_image(p)) for p in batch_paths]
         before = len(retries) if isinstance(retries, list) else 0
         began = time.time()

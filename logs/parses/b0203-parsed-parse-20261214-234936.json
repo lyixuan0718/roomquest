@@ -1,0 +1,1059 @@
+{
+  "summary": {
+    "scene_id": "b0203-parsed",
+    "model": "groq:qwen/qwen3.8-27b",
+    "created": "2026-12-14T23:49:36+0000",
+    "photos": 12,
+    "api_calls": 4,
+    "objects": 34,
+    "objects_with_readings": 8,
+    "unsure_items": 11,
+    "issues": 15,
+    "rate_limit_waits": 6
+  },
+  "issues": [
+    "照片 10_access_point_closeup.jpg, 11_board_bottom_closeup.jpg, 12_projector_closeup.jpg 解析失敗：模型呼叫失敗（限流，請放慢速度或稍後再試）：LLMError: An error occurred: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01krasyjcpftsay818sjq3vx6f` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 2119. The request's expected output tokens exceed the enforce；這幾張照片的物品請主持人手動新增。",
+    "「粉紅色公告」的關係 on → 「黑板」找不到唯一對應的物品，已略過。",
+    "「粉筆」的關係 on → 「黑板」找不到唯一對應的物品，已略過。",
+    "「黑板擦」的關係 on → 「黑板」找不到唯一對應的物品，已略過。",
+    "「黑板槽上的粉筆擦」的關係 on → 「黑板」找不到唯一對應的物品，已略過。",
+    "「電動投影幕」的關係 on → 「黑板」找不到唯一對應的物品，已略過。",
+    "「講桌螢幕」的關係 on → 「講桌」找不到唯一對應的物品，已略過。",
+    "「講桌滑鼠」的關係 on → 「講桌」找不到唯一對應的物品，已略過。",
+    "「講桌紙條」的關係 on → 「講桌」找不到唯一對應的物品，已略過。",
+    "「粉筆槽」的關係 under → 「黑板」找不到唯一對應的物品，已略過。",
+    "「互動式電子白板」的關係 on → 「講桌」找不到唯一對應的物品，已略過。",
+    "「滑鼠」的關係 on → 「講桌」找不到唯一對應的物品，已略過。",
+    "有 2 個物品都叫「粉筆」（obj_03, obj_28）：可能是同一個物品被重複列出，也可能是相似的干擾物，請主持人確認。",
+    "有 3 個物品都叫「講桌」（obj_07, obj_18, obj_30）：可能是同一個物品被重複列出，也可能是相似的干擾物，請主持人確認。",
+    "有 2 個物品都叫「黑板」（obj_02, obj_26）：可能是同一個物品被重複列出，也可能是相似的干擾物，請主持人確認。"
+  ],
+  "scene_draft": {
+    "scene_id": "b0203-parsed",
+    "title": "B0203（照片解析）",
+    "status": "測試中",
+    "source": "照片解析草稿（groq:qwen/qwen3.8-27b，2026-12-14T23:49:36+0000）；所有物品尚未經主持人確認",
+    "play_area": "黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）",
+    "photos": [
+      {
+        "file": "photos/01_front_wall.jpg",
+        "caption": "黑板牆：前門、黑板、黑板上方",
+        "shows": [
+          "obj_01"
+        ]
+      },
+      {
+        "file": "photos/02_window_wall.jpg",
+        "caption": "窗邊牆：講桌、窗戶、角落的白色箱子",
+        "shows": []
+      },
+      {
+        "file": "photos/03_board_right_corner.jpg",
+        "caption": "黑板右側與窗邊角落",
+        "shows": [
+          "obj_01",
+          "obj_03"
+        ]
+      },
+      {
+        "file": "photos/04_front_door.jpg",
+        "caption": "前門與黑板左側",
+        "shows": []
+      },
+      {
+        "file": "photos/05_above_board.jpg",
+        "caption": "黑板上方",
+        "shows": [
+          "obj_15"
+        ]
+      },
+      {
+        "file": "photos/06_podium.jpg",
+        "caption": "講桌",
+        "shows": [
+          "obj_20"
+        ]
+      },
+      {
+        "file": "photos/07_outside_front_door.jpg",
+        "caption": "前門外（課程表已模糊處理）",
+        "shows": [
+          "obj_23",
+          "obj_28"
+        ]
+      },
+      {
+        "file": "photos/08_eraser_machine_closeup.jpg",
+        "caption": "近拍：前門旁的白色機器",
+        "shows": [
+          "obj_34"
+        ]
+      },
+      {
+        "file": "photos/09_podium_note_closeup.jpg",
+        "caption": "近拍：講桌上的紙條",
+        "shows": [
+          "obj_32"
+        ]
+      },
+      {
+        "file": "photos/10_access_point_closeup.jpg",
+        "caption": "近拍：黑板上方的白色裝置（資產編號已模糊處理）",
+        "shows": []
+      },
+      {
+        "file": "photos/11_board_bottom_closeup.jpg",
+        "caption": "近拍：黑板下方（插座與網路孔）",
+        "shows": []
+      },
+      {
+        "file": "photos/12_projector_closeup.jpg",
+        "caption": "近拍：天花板上的投影機",
+        "shows": []
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj_01",
+        "name": "粉紅色公告",
+        "category": "公告",
+        "use": [
+          "提醒擦桌椅",
+          "告知清潔用品位置"
+        ],
+        "color": "粉紅色",
+        "region": "黑板右上角",
+        "count": 1,
+        "text": "公告\n請同學於每日下午第一堂課前，自行拭擦課桌椅。\n教室備有抹布及清潔水，使用後請歸位，空清潔水用完，請洽總務處補充。（分機 5036）\n總務處 敬上",
+        "attributes": {
+          "extension": "5036"
+        },
+        "answer_labels": {
+          "attributes.extension": "公告最後括號裡的分機號碼"
+        },
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "01_front_wall.jpg",
+          "03_board_right_corner.jpg"
+        ]
+      },
+      {
+        "id": "obj_02",
+        "name": "黑板",
+        "category": "黑板",
+        "use": [
+          "寫字教學",
+          "書寫教學內容"
+        ],
+        "color": "深綠色",
+        "region": "教室前方牆面",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "01_front_wall.jpg",
+          "02_window_wall.jpg",
+          "03_board_right_corner.jpg",
+          "04_front_door.jpg",
+          "05_above_board.jpg",
+          "06_podium.jpg"
+        ],
+        "unsure": [
+          "黑板表面有少量粉筆痕跡，但無法辨識具體文字或數字"
+        ]
+      },
+      {
+        "id": "obj_03",
+        "name": "粉筆",
+        "category": "文具",
+        "use": [
+          "寫字"
+        ],
+        "color": "黃色",
+        "region": "黑板左下角托盤",
+        "count": 1,
+        "text": "250G AP",
+        "attributes": {
+          "weight": "250G"
+        },
+        "answer_labels": {
+          "attributes.weight": "粉筆包裝盒上的重量標示"
+        },
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "03_board_right_corner.jpg"
+        ]
+      },
+      {
+        "id": "obj_04",
+        "name": "黑板擦",
+        "category": "文具",
+        "use": [
+          "擦黑板"
+        ],
+        "color": "綠色",
+        "region": "黑板右下角托盤",
+        "count": 1,
+        "text": "黑板擦",
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "03_board_right_corner.jpg"
+        ]
+      },
+      {
+        "id": "obj_05",
+        "name": "前門",
+        "category": "門",
+        "use": [
+          "進出教室"
+        ],
+        "color": "木紋色",
+        "region": "黑板左側",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "01_front_wall.jpg",
+          "02_window_wall.jpg",
+          "04_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_06",
+        "name": "投影機",
+        "category": "電子設備",
+        "use": [
+          "投影教學"
+        ],
+        "color": "白色",
+        "region": "前門右側牆面",
+        "count": 1,
+        "attributes": {},
+        "relations": [
+          {
+            "type": "next_to",
+            "object": "obj_05"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "01_front_wall.jpg",
+          "02_window_wall.jpg"
+        ]
+      },
+      {
+        "id": "obj_07",
+        "name": "講桌",
+        "category": "家具",
+        "use": [
+          "放置教學設備"
+        ],
+        "color": "灰色",
+        "region": "窗邊牆前方",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "02_window_wall.jpg"
+        ]
+      },
+      {
+        "id": "obj_08",
+        "name": "窗簾",
+        "category": "窗簾",
+        "use": [
+          "遮光"
+        ],
+        "color": "米白色",
+        "region": "窗邊牆",
+        "count": 5,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "02_window_wall.jpg",
+          "03_board_right_corner.jpg"
+        ]
+      },
+      {
+        "id": "obj_09",
+        "name": "白色箱子",
+        "category": "設備箱",
+        "use": [
+          "放置設備"
+        ],
+        "color": "白色",
+        "region": "窗邊角落上方",
+        "count": 1,
+        "attributes": {},
+        "relations": [
+          {
+            "type": "next_to",
+            "object": "obj_08"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "02_window_wall.jpg",
+          "03_board_right_corner.jpg"
+        ]
+      },
+      {
+        "id": "obj_10",
+        "name": "椅子",
+        "category": "家具",
+        "use": [
+          "供學生就座"
+        ],
+        "color": "木色",
+        "region": "教室內",
+        "count": 20,
+        "text": "長庚大學",
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "01_front_wall.jpg",
+          "02_window_wall.jpg",
+          "03_board_right_corner.jpg"
+        ],
+        "unsure": [
+          "數量需現場確認"
+        ]
+      },
+      {
+        "id": "obj_11",
+        "name": "門上長方形玻璃窗",
+        "category": "窗戶",
+        "use": [
+          "觀察門外"
+        ],
+        "color": "透明",
+        "region": "前門上半部",
+        "count": 1,
+        "attributes": {},
+        "relations": [
+          {
+            "type": "in",
+            "object": "obj_05"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "04_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_12",
+        "name": "牆上白色投影機",
+        "category": "投影機",
+        "use": [
+          "投影教學內容"
+        ],
+        "color": "白色",
+        "region": "黑板左側牆面",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "04_front_door.jpg",
+          "06_podium.jpg"
+        ],
+        "unsure": [
+          "機身側面貼有一張白色標籤，上面的文字看不清楚"
+        ]
+      },
+      {
+        "id": "obj_13",
+        "name": "黑板槽上的粉筆擦",
+        "category": "粉筆擦",
+        "use": [
+          "擦拭黑板"
+        ],
+        "color": "米黃色",
+        "region": "黑板下方槽上",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "04_front_door.jpg",
+          "06_podium.jpg"
+        ]
+      },
+      {
+        "id": "obj_14",
+        "name": "電動投影幕",
+        "category": "投影幕",
+        "use": [
+          "投影教學內容"
+        ],
+        "color": "白色",
+        "region": "黑板上方",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "05_above_board.jpg"
+        ]
+      },
+      {
+        "id": "obj_15",
+        "name": "投影幕捲軸",
+        "category": "投影幕捲軸",
+        "use": [
+          "捲動投影幕"
+        ],
+        "color": "白色",
+        "region": "投影幕上方",
+        "count": 1,
+        "text": "COMLITE",
+        "attributes": {
+          "brand": "COMLITE"
+        },
+        "answer_labels": {
+          "attributes.brand": "捲軸右側的品牌標誌"
+        },
+        "relations": [
+          {
+            "type": "on",
+            "object": "obj_14"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "05_above_board.jpg"
+        ]
+      },
+      {
+        "id": "obj_16",
+        "name": "投影幕遙控器",
+        "category": "遙控器",
+        "use": [
+          "控制投影幕升降"
+        ],
+        "color": "白色",
+        "region": "投影幕右側",
+        "count": 1,
+        "attributes": {},
+        "relations": [
+          {
+            "type": "on",
+            "object": "obj_14"
+          }
+        ],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "05_above_board.jpg"
+        ],
+        "unsure": [
+          "遙控器上的按鈕文字看不清楚"
+        ]
+      },
+      {
+        "id": "obj_17",
+        "name": "天花板燈具",
+        "category": "燈具",
+        "use": [
+          "照明"
+        ],
+        "color": "白色",
+        "region": "天花板",
+        "count": 2,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "05_above_board.jpg"
+        ]
+      },
+      {
+        "id": "obj_18",
+        "name": "講桌",
+        "category": "講桌",
+        "use": [
+          "放置教學設備"
+        ],
+        "color": "灰白色",
+        "region": "教室前方",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "06_podium.jpg"
+        ]
+      },
+      {
+        "id": "obj_19",
+        "name": "講桌螢幕",
+        "category": "螢幕",
+        "use": [
+          "顯示教學內容"
+        ],
+        "color": "黑色",
+        "region": "講桌上方",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "06_podium.jpg"
+        ],
+        "unsure": [
+          "螢幕處於關閉狀態，無可讀文字"
+        ]
+      },
+      {
+        "id": "obj_20",
+        "name": "講桌滑鼠",
+        "category": "滑鼠",
+        "use": [
+          "操作電腦"
+        ],
+        "color": "黑色",
+        "region": "講桌右側",
+        "count": 1,
+        "text": "FUJITSU",
+        "attributes": {
+          "brand": "FUJITSU"
+        },
+        "answer_labels": {
+          "attributes.brand": "滑鼠正面的品牌標誌"
+        },
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "06_podium.jpg"
+        ]
+      },
+      {
+        "id": "obj_21",
+        "name": "講桌紙條",
+        "category": "紙條",
+        "use": [
+          "提醒操作方式"
+        ],
+        "color": "白色",
+        "region": "講桌螢幕右側",
+        "count": 1,
+        "text": "上課後進行兩套測試流程 不要超過 請其實 ctrl",
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "06_podium.jpg"
+        ],
+        "unsure": [
+          "紙條上的文字部分模糊，「請其實」可能是「請其實」或「請其實」，需現場確認"
+        ]
+      },
+      {
+        "id": "obj_22",
+        "name": "學生桌椅",
+        "category": "桌椅",
+        "use": [
+          "學生上課使用"
+        ],
+        "color": "木色",
+        "region": "教室內",
+        "count": 12,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "06_podium.jpg"
+        ],
+        "unsure": [
+          "照片中可見的桌椅數量為12組，但教室後半部不在遊戲範圍，總數需現場確認"
+        ]
+      },
+      {
+        "id": "obj_23",
+        "name": "教室門牌",
+        "category": "標示牌",
+        "use": [
+          "標示教室編號與名稱"
+        ],
+        "color": "黑色",
+        "region": "前門外右側牆面",
+        "count": 1,
+        "text": "B2023 教室\nB2023 CLASSROOM",
+        "attributes": {
+          "room_number": "B2023"
+        },
+        "answer_labels": {
+          "attributes.room_number": "門牌上方的教室編號"
+        },
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_24",
+        "name": "公告欄",
+        "category": "公告欄",
+        "use": [
+          "張貼公告"
+        ],
+        "color": "灰白色",
+        "region": "前門外右側牆面，教室門牌下方",
+        "count": 1,
+        "text": "公告欄 Bulletin Board",
+        "attributes": {},
+        "relations": [
+          {
+            "type": "under",
+            "object": "obj_23"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ],
+        "unsure": [
+          "公告欄內容為空白"
+        ]
+      },
+      {
+        "id": "obj_25",
+        "name": "課程表",
+        "category": "課程表",
+        "use": [
+          "顯示課程安排"
+        ],
+        "color": "白色",
+        "region": "前門外右側牆面，教室門牌與公告欄之間",
+        "count": 1,
+        "text": "課程表 Class Schedule",
+        "attributes": {},
+        "relations": [
+          {
+            "type": "under",
+            "object": "obj_23"
+          }
+        ],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ],
+        "unsure": [
+          "內容已模糊處理，無法辨識"
+        ]
+      },
+      {
+        "id": "obj_26",
+        "name": "黑板",
+        "category": "黑板",
+        "use": [
+          "書寫與教學"
+        ],
+        "color": "深綠色",
+        "region": "教室左側牆面",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ],
+        "unsure": [
+          "黑板上有粉筆痕跡，但無清晰可讀文字"
+        ]
+      },
+      {
+        "id": "obj_27",
+        "name": "粉筆槽",
+        "category": "粉筆槽",
+        "use": [
+          "放置粉筆與板擦"
+        ],
+        "color": "白色",
+        "region": "黑板下方",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_28",
+        "name": "粉筆",
+        "category": "文具",
+        "use": [
+          "在黑板上書寫"
+        ],
+        "color": "白色、粉紅色",
+        "region": "粉筆槽內",
+        "count": 5,
+        "attributes": {
+          "chalk_count": 5
+        },
+        "answer_labels": {
+          "attributes.chalk_count": "粉筆槽內粉筆的總數"
+        },
+        "relations": [
+          {
+            "type": "in",
+            "object": "obj_27"
+          }
+        ],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_29",
+        "name": "板擦",
+        "category": "文具",
+        "use": [
+          "擦拭黑板"
+        ],
+        "color": "綠色",
+        "region": "粉筆槽內",
+        "count": 1,
+        "attributes": {},
+        "relations": [
+          {
+            "type": "in",
+            "object": "obj_27"
+          }
+        ],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_30",
+        "name": "講桌",
+        "category": "講桌",
+        "use": [
+          "放置教學設備"
+        ],
+        "color": "灰色",
+        "region": "教室前方中央",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg"
+        ]
+      },
+      {
+        "id": "obj_31",
+        "name": "互動式電子白板",
+        "category": "電子白板",
+        "use": [
+          "教學展示"
+        ],
+        "color": "白色",
+        "region": "講桌上",
+        "count": 1,
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": true,
+        "confirmed": false,
+        "seen_in": [
+          "07_outside_front_door.jpg",
+          "09_podium_note_closeup.jpg"
+        ],
+        "unsure": [
+          "螢幕未開啟，無可讀內容"
+        ]
+      },
+      {
+        "id": "obj_32",
+        "name": "紙條",
+        "category": "紙條",
+        "use": [
+          "提醒使用注意事項"
+        ],
+        "color": "白色",
+        "region": "互動式電子白板右側邊框",
+        "count": 1,
+        "text": "請貴賓在抹布上後再進行消毒擦拭設備，\n以免造成器具損壞。\n教具室 ext. 5082 條",
+        "attributes": {
+          "extension": "5082"
+        },
+        "answer_labels": {
+          "attributes.extension": "紙條最後一行的分機號碼"
+        },
+        "relations": [
+          {
+            "type": "on",
+            "object": "obj_31"
+          }
+        ],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "09_podium_note_closeup.jpg"
+        ]
+      },
+      {
+        "id": "obj_33",
+        "name": "滑鼠",
+        "category": "滑鼠",
+        "use": [
+          "操作電子白板"
+        ],
+        "color": "黑色",
+        "region": "講桌上，互動式電子白板右下方",
+        "count": 1,
+        "text": "Fujitsu",
+        "attributes": {},
+        "relations": [],
+        "touchable": false,
+        "movable": true,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "09_podium_note_closeup.jpg"
+        ]
+      },
+      {
+        "id": "obj_34",
+        "name": "粉筆灰吸塵機",
+        "category": "吸塵機",
+        "use": [
+          "清理粉筆灰"
+        ],
+        "color": "白色",
+        "region": "前門旁牆邊",
+        "count": 1,
+        "text": "Point\nDF-168",
+        "attributes": {
+          "model": "DF-168"
+        },
+        "answer_labels": {
+          "attributes.model": "機器正面標籤上的型號"
+        },
+        "relations": [],
+        "touchable": false,
+        "movable": false,
+        "dynamic": false,
+        "confirmed": false,
+        "seen_in": [
+          "08_eraser_machine_closeup.jpg"
+        ]
+      }
+    ],
+    "confirmation_log": [],
+    "parsed_by": {
+      "model": "groq:qwen/qwen3.8-27b",
+      "created": "2026-12-14T23:49:36+0000",
+      "photos": 12
+    }
+  },
+  "trace": [
+    {
+      "stage": "parse",
+      "photos": [
+        "01_front_wall.jpg",
+        "02_window_wall.jpg",
+        "03_board_right_corner.jpg"
+      ],
+      "user": "空間說明：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n這一組照片（依序對應附上的圖片）：\n1. 01_front_wall.jpg：黑板牆：前門、黑板、黑板上方\n2. 02_window_wall.jpg：窗邊牆：講桌、窗戶、角落的白色箱子\n3. 03_board_right_corner.jpg：黑板右側與窗邊角落",
+      "image_bytes": [
+        989535,
+        978255,
+        1006331
+      ],
+      "reply": "```json\n{\"objects\": [\n  {\n    \"name\": \"粉紅色公告\",\n    \"category\": \"公告\",\n    \"color\": \"粉紅色\",\n    \"region\": \"黑板右上角\",\n    \"count\": 1,\n    \"use\": [\n      \"提醒擦桌椅\",\n      \"告知清潔用品位置\"\n    ],\n    \"text\": \"公告\\n請同學於每日下午第一堂課前，自行拭擦課桌椅。\\n教室備有抹布及清潔水，使用後請歸位，空清潔水用完，請洽總務處補充。（分機 5036）\\n總務處 敬上\",\n    \"readings\": [\n      {\n        \"key\": \"extension\",\n        \"value\": \"5036\",\n        \"label\": \"公告最後括號裡的分機號碼\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"01_front_wall.jpg\",\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"黑板\",\n    \"category\": \"黑板\",\n    \"color\": \"深綠色\",\n    \"region\": \"教室前方牆面\",\n    \"count\": 1,\n    \"use\": [\n      \"寫字教學\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\n      \"01_front_wall.jpg\",\n      \"02_window_wall.jpg\",\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"粉筆\",\n    \"category\": \"文具\",\n    \"color\": \"黃色\",\n    \"region\": \"黑板左下角托盤\",\n    \"count\": 1,\n    \"use\": [\n      \"寫字\"\n    ],\n    \"text\": \"250G AP\",\n    \"readings\": [\n      {\n        \"key\": \"weight\",\n        \"value\": \"250G\",\n        \"label\": \"粉筆包裝盒上的重量標示\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"黑板擦\",\n    \"category\": \"文具\",\n    \"color\": \"綠色\",\n    \"region\": \"黑板右下角托盤\",\n    \"count\": 1,\n    \"use\": [\n      \"擦黑板\"\n    ],\n    \"text\": \"黑板擦\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"前門\",\n    \"category\": \"門\",\n    \"color\": \"木紋色\",\n    \"region\": \"黑板左側\",\n    \"count\": 1,\n    \"use\": [\n      \"進出教室\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"01_front_wall.jpg\",\n      \"02_window_wall.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"投影機\",\n    \"category\": \"電子設備\",\n    \"color\": \"白色\",\n    \"region\": \"前門右側牆面\",\n    \"count\": 1,\n    \"use\": [\n      \"投影教學\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"next_to\",\n        \"object_name\": \"前門\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"01_front_wall.jpg\",\n      \"02_window_wall.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"講桌\",\n    \"category\": \"家具\",\n    \"color\": \"灰色\",\n    \"region\": \"窗邊牆前方\",\n    \"count\": 1,\n    \"use\": [\n      \"放置教學設備\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"02_window_wall.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"窗簾\",\n    \"category\": \"窗簾\",\n    \"color\": \"米白色\",\n    \"region\": \"窗邊牆\",\n    \"count\": 5,\n    \"use\": [\n      \"遮光\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"02_window_wall.jpg\",\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"白色箱子\",\n    \"category\": \"設備箱\",\n    \"color\": \"白色\",\n    \"region\": \"窗邊角落上方\",\n    \"count\": 1,\n    \"use\": [\n      \"放置設備\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"next_to\",\n        \"object_name\": \"窗簾\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"02_window_wall.jpg\",\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"椅子\",\n    \"category\": \"家具\",\n    \"color\": \"木色\",\n    \"region\": \"教室內\",\n    \"count\": 20,\n    \"use\": [\n      \"供學生就座\"\n    ],\n    \"text\": \"長庚大學\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"01_front_wall.jpg\",\n      \"02_window_wall.jpg\",\n      \"03_board_right_corner.jpg\"\n    ],\n    \"unsure\": \"數量需現場確認\"\n  }\n]}\n```",
+      "seconds": 6.6,
+      "rate_limit_waits": [],
+      "objects_returned": 10
+    },
+    {
+      "stage": "parse",
+      "photos": [
+        "04_front_door.jpg",
+        "05_above_board.jpg",
+        "06_podium.jpg"
+      ],
+      "user": "空間說明：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n這一組照片（依序對應附上的圖片）：\n1. 04_front_door.jpg：前門與黑板左側\n2. 05_above_board.jpg：黑板上方\n3. 06_podium.jpg：講桌",
+      "image_bytes": [
+        672983,
+        350395,
+        632419
+      ],
+      "reply": "```json\n{\"objects\": [\n  {\n    \"name\": \"前門\",\n    \"category\": \"門\",\n    \"color\": \"淺木色\",\n    \"region\": \"黑板左側\",\n    \"count\": 1,\n    \"use\": [\"進出教室\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"04_front_door.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"門上長方形玻璃窗\",\n    \"category\": \"窗戶\",\n    \"color\": \"透明\",\n    \"region\": \"前門上半部\",\n    \"count\": 1,\n    \"use\": [\"觀察門外\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"in\",\n        \"object_name\": \"前門\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"04_front_door.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"牆上白色投影機\",\n    \"category\": \"投影機\",\n    \"color\": \"白色\",\n    \"region\": \"黑板左側牆面\",\n    \"count\": 1,\n    \"use\": [\"投影教學內容\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"04_front_door.jpg\", \"06_podium.jpg\"],\n    \"unsure\": \"機身側面貼有一張白色標籤，上面的文字看不清楚\"\n  },\n  {\n    \"name\": \"黑板\",\n    \"category\": \"黑板\",\n    \"color\": \"深綠色\",\n    \"region\": \"教室前方牆面\",\n    \"count\": 1,\n    \"use\": [\"書寫教學內容\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\"04_front_door.jpg\", \"05_above_board.jpg\", \"06_podium.jpg\"],\n    \"unsure\": \"黑板表面有少量粉筆痕跡，但無法辨識具體文字或數字\"\n  },\n  {\n    \"name\": \"黑板槽上的粉筆擦\",\n    \"category\": \"粉筆擦\",\n    \"color\": \"米黃色\",\n    \"region\": \"黑板下方槽上\",\n    \"count\": 1,\n    \"use\": [\"擦拭黑板\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\"04_front_door.jpg\", \"06_podium.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"電動投影幕\",\n    \"category\": \"投影幕\",\n    \"color\": \"白色\",\n    \"region\": \"黑板上方\",\n    \"count\": 1,\n    \"use\": [\"投影教學內容\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"05_above_board.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"投影幕捲軸\",\n    \"category\": \"投影幕捲軸\",\n    \"color\": \"白色\",\n    \"region\": \"投影幕上方\",\n    \"count\": 1,\n    \"use\": [\"捲動投影幕\"],\n    \"text\": \"COMLITE\",\n    \"readings\": [\n      {\n        \"key\": \"brand\",\n        \"value\": \"COMLITE\",\n        \"label\": \"捲軸右側的品牌標誌\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"電動投影幕\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"05_above_board.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"投影幕遙控器\",\n    \"category\": \"遙控器\",\n    \"color\": \"白色\",\n    \"region\": \"投影幕右側\",\n    \"count\": 1,\n    \"use\": [\"控制投影幕升降\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"電動投影幕\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\"05_above_board.jpg\"],\n    \"unsure\": \"遙控器上的按鈕文字看不清楚\"\n  },\n  {\n    \"name\": \"天花板燈具\",\n    \"category\": \"燈具\",\n    \"color\": \"白色\",\n    \"region\": \"天花板\",\n    \"count\": 2,\n    \"use\": [\"照明\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"05_above_board.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"講桌\",\n    \"category\": \"講桌\",\n    \"color\": \"灰白色\",\n    \"region\": \"教室前方\",\n    \"count\": 1,\n    \"use\": [\"放置教學設備\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\"06_podium.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"講桌螢幕\",\n    \"category\": \"螢幕\",\n    \"color\": \"黑色\",\n    \"region\": \"講桌上方\",\n    \"count\": 1,\n    \"use\": [\"顯示教學內容\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"講桌\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\"06_podium.jpg\"],\n    \"unsure\": \"螢幕處於關閉狀態，無可讀文字\"\n  },\n  {\n    \"name\": \"講桌滑鼠\",\n    \"category\": \"滑鼠\",\n    \"color\": \"黑色\",\n    \"region\": \"講桌右側\",\n    \"count\": 1,\n    \"use\": [\"操作電腦\"],\n    \"text\": \"FUJITSU\",\n    \"readings\": [\n      {\n        \"key\": \"brand\",\n        \"value\": \"FUJITSU\",\n        \"label\": \"滑鼠正面的品牌標誌\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"講桌\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\"06_podium.jpg\"],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"講桌紙條\",\n    \"category\": \"紙條\",\n    \"color\": \"白色\",\n    \"region\": \"講桌螢幕右側\",\n    \"count\": 1,\n    \"use\": [\"提醒操作方式\"],\n    \"text\": \"上課後進行兩套測試流程 不要超過 請其實 ctrl\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"講桌\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\"06_podium.jpg\"],\n    \"unsure\": \"紙條上的文字部分模糊，「請其實」可能是「請其實」或「請其實」，需現場確認\"\n  },\n  {\n    \"name\": \"學生桌椅\",\n    \"category\": \"桌椅\",\n    \"color\": \"木色\",\n    \"region\": \"教室內\",\n    \"count\": 12,\n    \"use\": [\"學生上課使用\"],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\"06_podium.jpg\"],\n    \"unsure\": \"照片中可見的桌椅數量為12組，但教室後半部不在遊戲範圍，總數需現場確認\"\n  }\n]}\n```",
+      "seconds": 60.7,
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 54.8,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `qwen/qwen3.8-27b` in"
+        }
+      ],
+      "objects_returned": 14
+    },
+    {
+      "stage": "parse",
+      "photos": [
+        "07_outside_front_door.jpg",
+        "08_eraser_machine_closeup.jpg",
+        "09_podium_note_closeup.jpg"
+      ],
+      "user": "空間說明：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n這一組照片（依序對應附上的圖片）：\n1. 07_outside_front_door.jpg：前門外（課程表已模糊處理）\n2. 08_eraser_machine_closeup.jpg：近拍：前門旁的白色機器\n3. 09_podium_note_closeup.jpg：近拍：講桌上的紙條",
+      "image_bytes": [
+        787039,
+        980247,
+        858711
+      ],
+      "reply": "```json\n{\"objects\": [\n  {\n    \"name\": \"教室門牌\",\n    \"category\": \"標示牌\",\n    \"color\": \"黑色\",\n    \"region\": \"前門外右側牆面\",\n    \"count\": 1,\n    \"use\": [\n      \"標示教室編號與名稱\"\n    ],\n    \"text\": \"B2023 教室\\nB2023 CLASSROOM\",\n    \"readings\": [\n      {\n        \"key\": \"room_number\",\n        \"value\": \"B2023\",\n        \"label\": \"門牌上方的教室編號\"\n      }\n    ],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"公告欄\",\n    \"category\": \"公告欄\",\n    \"color\": \"灰白色\",\n    \"region\": \"前門外右側牆面，教室門牌下方\",\n    \"count\": 1,\n    \"use\": [\n      \"張貼公告\"\n    ],\n    \"text\": \"公告欄 Bulletin Board\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"under\",\n        \"object_name\": \"教室門牌\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"公告欄內容為空白\"\n  },\n  {\n    \"name\": \"課程表\",\n    \"category\": \"課程表\",\n    \"color\": \"白色\",\n    \"region\": \"前門外右側牆面，教室門牌與公告欄之間\",\n    \"count\": 1,\n    \"use\": [\n      \"顯示課程安排\"\n    ],\n    \"text\": \"課程表 Class Schedule\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"under\",\n        \"object_name\": \"教室門牌\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"內容已模糊處理，無法辨識\"\n  },\n  {\n    \"name\": \"黑板\",\n    \"category\": \"黑板\",\n    \"color\": \"深綠色\",\n    \"region\": \"教室左側牆面\",\n    \"count\": 1,\n    \"use\": [\n      \"書寫與教學\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"黑板上有粉筆痕跡，但無清晰可讀文字\"\n  },\n  {\n    \"name\": \"粉筆槽\",\n    \"category\": \"粉筆槽\",\n    \"color\": \"白色\",\n    \"region\": \"黑板下方\",\n    \"count\": 1,\n    \"use\": [\n      \"放置粉筆與板擦\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"under\",\n        \"object_name\": \"黑板\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"粉筆\",\n    \"category\": \"文具\",\n    \"color\": \"白色、粉紅色\",\n    \"region\": \"粉筆槽內\",\n    \"count\": 5,\n    \"use\": [\n      \"在黑板上書寫\"\n    ],\n    \"text\": \"\",\n    \"readings\": [\n      {\n        \"key\": \"chalk_count\",\n        \"value\": \"5\",\n        \"label\": \"粉筆槽內粉筆的總數\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"in\",\n        \"object_name\": \"粉筆槽\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"板擦\",\n    \"category\": \"文具\",\n    \"color\": \"綠色\",\n    \"region\": \"粉筆槽內\",\n    \"count\": 1,\n    \"use\": [\n      \"擦拭黑板\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"in\",\n        \"object_name\": \"粉筆槽\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"講桌\",\n    \"category\": \"講桌\",\n    \"color\": \"灰色\",\n    \"region\": \"教室前方中央\",\n    \"count\": 1,\n    \"use\": [\n      \"放置教學設備\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"互動式電子白板\",\n    \"category\": \"電子白板\",\n    \"color\": \"白色\",\n    \"region\": \"講桌上\",\n    \"count\": 1,\n    \"use\": [\n      \"教學展示\"\n    ],\n    \"text\": \"\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"講桌\"\n      }\n    ],\n    \"movable\": false,\n    \"dynamic\": true,\n    \"seen_in\": [\n      \"07_outside_front_door.jpg\",\n      \"09_podium_note_closeup.jpg\"\n    ],\n    \"unsure\": \"螢幕未開啟，無可讀內容\"\n  },\n  {\n    \"name\": \"紙條\",\n    \"category\": \"紙條\",\n    \"color\": \"白色\",\n    \"region\": \"互動式電子白板右側邊框\",\n    \"count\": 1,\n    \"use\": [\n      \"提醒使用注意事項\"\n    ],\n    \"text\": \"請貴賓在抹布上後再進行消毒擦拭設備，\\n以免造成器具損壞。\\n教具室 ext. 5082 條\",\n    \"readings\": [\n      {\n        \"key\": \"extension\",\n        \"value\": \"5082\",\n        \"label\": \"紙條最後一行的分機號碼\"\n      }\n    ],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"互動式電子白板\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"09_podium_note_closeup.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"滑鼠\",\n    \"category\": \"滑鼠\",\n    \"color\": \"黑色\",\n    \"region\": \"講桌上，互動式電子白板右下方\",\n    \"count\": 1,\n    \"use\": [\n      \"操作電子白板\"\n    ],\n    \"text\": \"Fujitsu\",\n    \"readings\": [],\n    \"relations\": [\n      {\n        \"type\": \"on\",\n        \"object_name\": \"講桌\"\n      }\n    ],\n    \"movable\": true,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"09_podium_note_closeup.jpg\"\n    ],\n    \"unsure\": \"\"\n  },\n  {\n    \"name\": \"粉筆灰吸塵機\",\n    \"category\": \"吸塵機\",\n    \"color\": \"白色\",\n    \"region\": \"前門旁牆邊\",\n    \"count\": 1,\n    \"use\": [\n      \"清理粉筆灰\"\n    ],\n    \"text\": \"Point\\nDF-168\",\n    \"readings\": [\n      {\n        \"key\": \"model\",\n        \"value\": \"DF-168\",\n        \"label\": \"機器正面標籤上的型號\"\n      }\n    ],\n    \"relations\": [],\n    \"movable\": false,\n    \"dynamic\": false,\n    \"seen_in\": [\n      \"08_eraser_machine_closeup.jpg\"\n    ],\n    \"unsure\": \"\"\n  }\n]}\n```",
+      "seconds": 60.8,
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 54.9,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `qwen/qwen3.8-27b` in"
+        }
+      ],
+      "objects_returned": 12
+    },
+    {
+      "stage": "parse",
+      "photos": [
+        "10_access_point_closeup.jpg",
+        "11_board_bottom_closeup.jpg",
+        "12_projector_closeup.jpg"
+      ],
+      "user": "空間說明：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n這一組照片（依序對應附上的圖片）：\n1. 10_access_point_closeup.jpg：近拍：黑板上方的白色裝置（資產編號已模糊處理）\n2. 11_board_bottom_closeup.jpg：近拍：黑板下方（插座與網路孔）\n3. 12_projector_closeup.jpg：近拍：天花板上的投影機",
+      "image_bytes": [
+        299271,
+        308095,
+        322495
+      ],
+      "error": "模型呼叫失敗（限流，請放慢速度或稍後再試）：LLMError: An error occurred: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in organization `org_01krasyjcpftsay818sjq3vx6f` service tier `on_demand` on output tokens per minute (OTPM): Limit 1000, Requested 2119. The request's expected output tokens exceed the enforce",
+      "seconds": 175.6,
+      "rate_limit_waits": [
+        {
+          "retry_after_s": 10.0,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in "
+        },
+        {
+          "retry_after_s": 45.0,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': 'Rate limit reached for model `qwen/qwen3.8-27b` in"
+        },
+        {
+          "retry_after_s": 40.0,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in "
+        },
+        {
+          "retry_after_s": 80.0,
+          "reason": "LLMError: An error occurred: Error code: 429 - {'error': {'message': \"Request too large for model `qwen/qwen3.8-27b` in "
+        }
+      ],
+      "objects_returned": 0
+    }
+  ]
+}

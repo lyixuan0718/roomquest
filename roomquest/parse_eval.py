@@ -56,7 +56,11 @@ def reading_found(gold_value: str, parsed: dict[str, Any]) -> bool:
         return False
     if any(compact(v) == target for v in (parsed.get("attributes") or {}).values() if not isinstance(v, bool)):
         return True
-    text = compact(parsed.get("text") or "")
+    # 文字先依空白與標點切開再比對（「Point DF-168」裡有 Point），也接受整段去掉空白後前後不接英數字的情況
+    raw_text = str(parsed.get("text") or "")
+    if any(compact(token) == target for token in re.split(r"[\s,，。、:：;；()（）/／]+", raw_text)):
+        return True
+    text = compact(raw_text)
     return re.search(rf"(?<![0-9a-z]){re.escape(target)}(?![0-9a-z])", text) is not None
 
 

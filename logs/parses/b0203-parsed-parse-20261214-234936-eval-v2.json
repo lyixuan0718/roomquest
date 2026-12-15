@@ -1,0 +1,361 @@
+{
+  "summary": {
+    "gold_objects": 15,
+    "found_objects": 13,
+    "object_recall": 0.87,
+    "draft_objects": 34,
+    "extra_objects": 21,
+    "gold_readings": 13,
+    "readings_correct": 6,
+    "reading_accuracy": 0.46,
+    "draft_unsure_items": 11
+  },
+  "objects": [
+    {
+      "gold_id": "obj_01",
+      "gold_name": "粉紅色公告",
+      "parsed_id": "obj_01",
+      "parsed_name": "粉紅色公告",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_02",
+      "gold_name": "白色壁掛鐵箱",
+      "parsed_id": "obj_09",
+      "parsed_name": "白色箱子",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_03",
+      "gold_name": "板擦機",
+      "parsed_id": "obj_34",
+      "parsed_name": "粉筆灰吸塵機",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_04",
+      "gold_name": "無線基地台",
+      "parsed_id": null,
+      "parsed_name": null,
+      "matched_by": null
+    },
+    {
+      "gold_id": "obj_05",
+      "gold_name": "講桌",
+      "parsed_id": "obj_30",
+      "parsed_name": "講桌",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_06",
+      "gold_name": "講桌上的提醒紙條",
+      "parsed_id": "obj_32",
+      "parsed_name": "紙條",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_07",
+      "gold_name": "前門外門牌",
+      "parsed_id": "obj_23",
+      "parsed_name": "教室門牌",
+      "matched_by": "mapping"
+    },
+    {
+      "gold_id": "obj_08",
+      "gold_name": "課程表與公佈欄",
+      "parsed_id": "obj_25",
+      "parsed_name": "課程表",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_09",
+      "gold_name": "投影機",
+      "parsed_id": "obj_06",
+      "parsed_name": "投影機",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_10",
+      "gold_name": "投影布幕盒",
+      "parsed_id": "obj_15",
+      "parsed_name": "投影幕捲軸",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_11",
+      "gold_name": "黑板",
+      "parsed_id": "obj_26",
+      "parsed_name": "黑板",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_12",
+      "gold_name": "粉筆盒",
+      "parsed_id": "obj_28",
+      "parsed_name": "粉筆",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_13",
+      "gold_name": "板擦",
+      "parsed_id": "obj_29",
+      "parsed_name": "板擦",
+      "matched_by": "auto"
+    },
+    {
+      "gold_id": "obj_14",
+      "gold_name": "網路孔面板",
+      "parsed_id": null,
+      "parsed_name": null,
+      "matched_by": null
+    },
+    {
+      "gold_id": "obj_15",
+      "gold_name": "滑鼠",
+      "parsed_id": "obj_33",
+      "parsed_name": "滑鼠",
+      "matched_by": "auto"
+    }
+  ],
+  "readings": [
+    {
+      "gold_id": "obj_01",
+      "name": "粉紅色公告",
+      "field": "attributes.extension",
+      "label": "公告最後括號裡的分機號碼",
+      "confirmed": "5036",
+      "status": "讀對",
+      "parsed_readings": {
+        "extension": "5036"
+      }
+    },
+    {
+      "gold_id": "obj_02",
+      "name": "白色壁掛鐵箱",
+      "field": "attributes.vertical_vents",
+      "label": "箱子側面「直的」通風孔總數（上下兩排加起來）",
+      "confirmed": "16",
+      "status": "讀錯或沒讀到",
+      "parsed_readings": {}
+    },
+    {
+      "gold_id": "obj_02",
+      "name": "白色壁掛鐵箱",
+      "field": "attributes.horizontal_vents",
+      "label": "箱子側面「橫的」通風孔總數",
+      "confirmed": "2",
+      "status": "讀錯或沒讀到",
+      "parsed_readings": {}
+    },
+    {
+      "gold_id": "obj_03",
+      "name": "板擦機",
+      "field": "attributes.brand",
+      "label": "機器正面的品牌名稱",
+      "confirmed": "Point",
+      "status": "讀對",
+      "parsed_readings": {
+        "model": "DF-168"
+      }
+    },
+    {
+      "gold_id": "obj_03",
+      "name": "板擦機",
+      "field": "attributes.model",
+      "label": "品牌下方的型號",
+      "confirmed": "DF-168",
+      "status": "讀對",
+      "parsed_readings": {
+        "model": "DF-168"
+      }
+    },
+    {
+      "gold_id": "obj_04",
+      "name": "無線基地台",
+      "field": "attributes.brand",
+      "label": "裝置正面的品牌字",
+      "confirmed": "aruba",
+      "status": "沒找到物品",
+      "parsed_readings": null
+    },
+    {
+      "gold_id": "obj_04",
+      "name": "無線基地台",
+      "field": "attributes.label",
+      "label": "裝置正面手寫標籤上的數字",
+      "confirmed": "5.2.5",
+      "status": "沒找到物品",
+      "parsed_readings": null
+    },
+    {
+      "gold_id": "obj_06",
+      "name": "講桌上的提醒紙條",
+      "field": "attributes.extension",
+      "label": "紙條最後「教具室 ext.」後面的分機號碼",
+      "confirmed": "5082",
+      "status": "讀對",
+      "parsed_readings": {
+        "extension": "5082"
+      }
+    },
+    {
+      "gold_id": "obj_07",
+      "name": "前門外門牌",
+      "field": "attributes.room",
+      "label": "門牌上的教室編號",
+      "confirmed": "B0203",
+      "status": "讀錯或沒讀到",
+      "parsed_readings": {
+        "room_number": "B2023"
+      }
+    },
+    {
+      "gold_id": "obj_09",
+      "name": "投影機",
+      "field": "attributes.brand",
+      "label": "投影機上的品牌字",
+      "confirmed": "EPSON",
+      "status": "讀錯或沒讀到",
+      "parsed_readings": {}
+    },
+    {
+      "gold_id": "obj_10",
+      "name": "投影布幕盒",
+      "field": "attributes.brand",
+      "label": "布幕盒右側的品牌字",
+      "confirmed": "COMLITE",
+      "status": "讀對",
+      "parsed_readings": {
+        "brand": "COMLITE"
+      }
+    },
+    {
+      "gold_id": "obj_14",
+      "name": "網路孔面板",
+      "field": "attributes.labels",
+      "label": "網路孔上方標示的數字",
+      "confirmed": "23",
+      "status": "沒找到物品",
+      "parsed_readings": null
+    },
+    {
+      "gold_id": "obj_15",
+      "name": "滑鼠",
+      "field": "attributes.brand",
+      "label": "滑鼠上的品牌字",
+      "confirmed": "FUJITSU",
+      "status": "讀對",
+      "parsed_readings": {}
+    }
+  ],
+  "extra": [
+    {
+      "id": "obj_02",
+      "name": "黑板",
+      "region": "教室前方牆面"
+    },
+    {
+      "id": "obj_03",
+      "name": "粉筆",
+      "region": "黑板左下角托盤"
+    },
+    {
+      "id": "obj_04",
+      "name": "黑板擦",
+      "region": "黑板右下角托盤"
+    },
+    {
+      "id": "obj_05",
+      "name": "前門",
+      "region": "黑板左側"
+    },
+    {
+      "id": "obj_07",
+      "name": "講桌",
+      "region": "窗邊牆前方"
+    },
+    {
+      "id": "obj_08",
+      "name": "窗簾",
+      "region": "窗邊牆"
+    },
+    {
+      "id": "obj_10",
+      "name": "椅子",
+      "region": "教室內"
+    },
+    {
+      "id": "obj_11",
+      "name": "門上長方形玻璃窗",
+      "region": "前門上半部"
+    },
+    {
+      "id": "obj_12",
+      "name": "牆上白色投影機",
+      "region": "黑板左側牆面"
+    },
+    {
+      "id": "obj_13",
+      "name": "黑板槽上的粉筆擦",
+      "region": "黑板下方槽上"
+    },
+    {
+      "id": "obj_14",
+      "name": "電動投影幕",
+      "region": "黑板上方"
+    },
+    {
+      "id": "obj_16",
+      "name": "投影幕遙控器",
+      "region": "投影幕右側"
+    },
+    {
+      "id": "obj_17",
+      "name": "天花板燈具",
+      "region": "天花板"
+    },
+    {
+      "id": "obj_18",
+      "name": "講桌",
+      "region": "教室前方"
+    },
+    {
+      "id": "obj_19",
+      "name": "講桌螢幕",
+      "region": "講桌上方"
+    },
+    {
+      "id": "obj_20",
+      "name": "講桌滑鼠",
+      "region": "講桌右側"
+    },
+    {
+      "id": "obj_21",
+      "name": "講桌紙條",
+      "region": "講桌螢幕右側"
+    },
+    {
+      "id": "obj_22",
+      "name": "學生桌椅",
+      "region": "教室內"
+    },
+    {
+      "id": "obj_24",
+      "name": "公告欄",
+      "region": "前門外右側牆面，教室門牌下方"
+    },
+    {
+      "id": "obj_27",
+      "name": "粉筆槽",
+      "region": "黑板下方"
+    },
+    {
+      "id": "obj_31",
+      "name": "互動式電子白板",
+      "region": "講桌上"
+    }
+  ],
+  "mapping_used": {
+    "obj_07": "obj_23"
+  }
+}

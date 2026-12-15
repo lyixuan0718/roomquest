@@ -348,6 +348,57 @@ def jargon_in_text(level: dict) -> list[str]:
     return sorted(set(found))
 
 
+_CN_DIGITS = "零一二三四五六七八九"
+# 數量的寫法：數字或中文數字後面接量詞，例如「兩個」「四把」「3 盞」「四鍵」
+_COUNTERS = "個把盞張塊顆隻台支片扇排層組對鍵聯格孔條根面座位"
+COUNT_LABEL_WORDS = ("總數", "數量", "幾個", "數數", "共有")
+
+
+def number_words(n: int) -> set[str]:
+    """0–99 的整數可能的寫法：阿拉伯數字、中文數字；2 另外有「兩」「雙」。"""
+    words = {str(n)}
+    if 0 <= n < 10:
+        words.add(_CN_DIGITS[n])
+    elif n < 100:
+        tens, ones = divmod(n, 10)
+        words.add(("" if tens == 1 else _CN_DIGITS[tens]) + "十" + (_CN_DIGITS[ones] if ones else ""))
+    if n == 2:
+        words |= {"兩", "雙"}
+    return words
+
+
+def quantity_mentions(text: str, n: int) -> list[str]:
+    """文字裡用數量說出 n 的地方，例如答案是 2 時的「兩個按鈕」「雙聯」「2 盞」。"""
+    found = []
+    for word in sorted(number_words(n), key=len, reverse=True):
+        if word == "雙":
+            pattern = r"雙"
+        elif word.isdigit():
+            pattern = rf"(?<!\d){word}\s*[{_COUNTERS}]"
+        else:
+            pattern = rf"(?<![一二三四五六七八九十兩]){word}[{_COUNTERS}]"
+        found += re.findall(pattern, text)
+    return sorted(set(found))
+
+
+def is_count_answer(obj: dict | None, source: dict) -> bool:
+    """這關的答案是不是「數數量」：count 欄位，或主持人說明寫著總數、數量。"""
+    path = str(source.get("field", ""))
+    if path == "count" or path.rsplit(".", 1)[-1].endswith("count"):
+        return True
+    label = ((obj or {}).get("answer_labels") or {}).get(path, "")
+    return any(word in label for word in COUNT_LABEL_WORDS)
+
+
+def answer_in_name(obj: dict, source: dict, answer: str) -> list[str]:
+    """數數量的關卡，物品名稱本身就說出答案（例如數「雙聯開關」有幾個按鈕、數「四鍵開關」有幾個鍵）。"""
+    if not answer.isdigit() or not is_count_answer(obj, source):
+        return []
+    n = int(answer)
+    return [w for w in number_words(n) if not w.isdigit() and w in obj.get("name", "")] + \
+           ([str(n)] if re.search(rf"(?<!\d){n}(?!\d)", obj.get("name", "")) else [])
+
+
 def check_wording(level: dict, step: int, objects: dict[str, dict], report: Report) -> None:
     clue = level["clue"]
     for ref in level["references"]:
@@ -363,8 +414,29 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
         report.add("JARGON_IN_TEXT", f"線索或提示出現程式用語 {jargon}，玩家看不懂；請改成現場看得到的描述。",
                    step=step, words=jargon)
     answer = str(level["answer"]).strip()
+    source = level.get("answer_source") or {}
+    target = objects.get(source.get("object_id"))
+    counting = is_count_answer(target, source)
+    hints = [h for h in level.get("hints", []) if isinstance(h, str)]
     if answer and answer in clue:
-        report.add("ANSWER_IN_CLUE", f"線索文字裡出現答案「{answer}」。", step=step, severity="warning")
+        report.add("ANSWER_IN_CLUE", f"線索文字裡出現答案「{answer}」。", step=step,
+                   severity="error" if counting else "warning")
+    elif answer.isdigit() and int(answer) < 100:
+        # 用中文數字或量詞說出答案，例如答案 2 時寫「兩個按鈕」
+        where = [(name, quantity_mentions(text, int(answer)))
+                 for name, text in [("線索", clue)] + [(f"第 {i} 層提示", h) for i, h in enumerate(hints, 1)]]
+        where = [(name, words) for name, words in where if words]
+        if where:
+            places = "；".join(f"{name}寫了「{'、'.join(words)}」" for name, words in where)
+            report.add("ANSWER_IN_CLUE",
+                       f"答案是 {answer}，但{places}，玩家不用數就知道答案。" if counting
+                       else f"線索或提示裡用數量寫出了答案 {answer}（{places}），請確認不是洩題。",
+                       step=step, severity="error" if counting else "warning")
+    if target is not None:
+        named = answer_in_name(target, source, answer)
+        if named:
+            report.add("ANSWER_IN_NAME", f"這關要數「{target['name']}」的數量，但名稱裡的「{'、'.join(named)}」"
+                       f"已經說出答案 {answer}；請換一個物品或換一個答案欄位。", step=step, words=named)
 
 
 # ---- 主程式 ---------------------------------------------------------------

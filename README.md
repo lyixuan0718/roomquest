@@ -23,6 +23,7 @@
 | `roomquest/play.py` + 玩家介面 | 完成 | Gradio；答案只留在伺服器端；記錄遊玩事件 |
 | 真實教室場景 B0203 | 測試中 | 2026-11-24 現場拍攝、主持人確認 16 個物品；三關已通過驗證，**尚未有人實際遊玩** |
 | 示意場景 B305 | 示意案例 | 測試與 Colab 示範用，非真實教室 |
+| 交誼廳 room-12 | 測試中 | 2026-12-15 用主持人頁從 13 張照片建立，主持人確認 22 個物品；**尚未有人實際遊玩** |
 | `planner.py`（AI 出題） | 完成，已實測 | 候選工具 + 兩階段規劃 + 程式驗證回饋；12/14 用 gpt-oss-120b 實測 15 次 |
 | 主持人核准 | 完成 | AI 生成的遊戲要預覽、核准後，玩家端才能載入 |
 | 比較實驗 | 完成，已執行 | baseline / no_reflection / pipeline 各 5 次，見 docs/experiment-2026-12-14.md |
@@ -69,7 +70,7 @@ python -m roomquest.experiment --runs 5                   # 三種出題方式�
 
 - 每個物品的 `answer_labels` 是主持人寫的中文說明（例如「公告最後括號裡的分機號碼」），AI 只看到這些說明，不會看到英文欄位名稱。
 - 遇到 Groq 限流會自動等待後重試；比較實驗預設每次間隔 20 秒，統計時把「沒跑起來」和「未通過」分開。
-- 實測發現與修正紀錄：[docs/findings-2026-12-14.md](docs/findings-2026-12-14.md)
+- 實測發現與修正紀錄：[docs/findings-2026-12-14.md](docs/findings-2026-12-14.md)、[docs/findings-2026-12-15.md](docs/findings-2026-12-15.md)（照片解析品質、交誼廳主持人預覽）
 - 比較實驗結果（報告用表格與圖）：[docs/experiment-2026-12-14.md](docs/experiment-2026-12-14.md)
 
 ## 照片 → 場景（需要 Groq API key）
@@ -159,7 +160,9 @@ Colab：`notebooks/RoomQuest_03_photo_parser.ipynb`。
 | `JARGON_IN_TEXT` | error | 線索或提示出現程式用語（欄位名稱、物品 id、snake_case、「欄位」「屬性」），玩家看不懂 |
 | `REMOTE_NOT_VISIBLE` | error | 只在遠端示範模式檢查：答案所在的物品在場景照片裡看不清楚 |
 | `MOVABLE_OBJECT` | warning | 物品可能被移動，開場前確認 |
-| `NAME_LEAK` / `ANSWER_IN_CLUE` | warning | 線索直接寫出物品名稱或答案 |
+| `NAME_LEAK` | warning | 線索直接寫出物品名稱或類別 |
+| `ANSWER_IN_CLUE` | warning／error | 線索寫出答案；也會找中文數字與量詞（答案 2 時的「兩個」「雙」）。**數數量的關卡**在線索或任何一層提示說出數量就是 error |
+| `ANSWER_IN_NAME` | error | 數數量的關卡，物品名稱已經說出答案（數「雙聯開關」有幾個按鈕）；出題候選也會先排除 |
 
 **限制**：唯一性只涵蓋主持人已確認的物品。照片沒拍到的相似物品、玩家對文字的不同理解，仍需要主持人在現場確認。
 

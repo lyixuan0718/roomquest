@@ -1,0 +1,1019 @@
+{
+  "scene_id": "room-12",
+  "title": "蘊德樓12樓交誼廳",
+  "status": "測試中",
+  "source": "照片解析草稿（groq:qwen/qwen3.8-27b，2026-12-15T00:14:20+0000）；所有物品尚未經主持人確認",
+  "play_area": "整個空間",
+  "photos": [
+    {
+      "file": "photos/1000034525.jpg",
+      "caption": "",
+      "shows": [
+        "obj_01",
+        "obj_02"
+      ]
+    },
+    {
+      "file": "photos/1000034523.jpg",
+      "caption": "",
+      "shows": [
+        "obj_01"
+      ]
+    },
+    {
+      "file": "photos/1000034521.jpg",
+      "caption": "",
+      "shows": [
+        "obj_02"
+      ]
+    },
+    {
+      "file": "photos/1000034520.jpg",
+      "caption": "",
+      "shows": [
+        "obj_08",
+        "obj_09",
+        "obj_10",
+        "obj_13",
+        "obj_16",
+        "obj_17"
+      ]
+    },
+    {
+      "file": "photos/1000034518.jpg",
+      "caption": "",
+      "shows": [
+        "obj_08",
+        "obj_09",
+        "obj_10"
+      ]
+    },
+    {
+      "file": "photos/1000034516.jpg",
+      "caption": "",
+      "shows": [
+        "obj_09",
+        "obj_10",
+        "obj_16",
+        "obj_17",
+        "obj_19"
+      ]
+    },
+    {
+      "file": "photos/1000034514.jpg",
+      "caption": "",
+      "shows": [
+        "obj_21"
+      ]
+    },
+    {
+      "file": "photos/1000034512.jpg",
+      "caption": "",
+      "shows": []
+    },
+    {
+      "file": "photos/1000034510.jpg",
+      "caption": "",
+      "shows": [
+        "obj_21"
+      ]
+    },
+    {
+      "file": "photos/1000034509.jpg",
+      "caption": "",
+      "shows": []
+    },
+    {
+      "file": "photos/1000034508.jpg",
+      "caption": "",
+      "shows": []
+    },
+    {
+      "file": "photos/1000034507.jpg",
+      "caption": "",
+      "shows": []
+    },
+    {
+      "file": "photos/1000034505.jpg",
+      "caption": "",
+      "shows": [
+        "obj_38",
+        "obj_39"
+      ]
+    }
+  ],
+  "confirmation_log": [
+    "2026-12-15 Claude 整理：obj_01 日立空調面板 刪除螢幕上會變動的數值 temperature=25.0（不能當答案）",
+    "2026-12-15 Claude 整理：obj_08 吊燈 刪除和數量重複的可讀數值 count=3",
+    "2026-12-15 Claude 整理：obj_09 天花板嵌入式燈具 的可讀數值 count=12 與主持人改過的數量 26 不一致，刪除重複的 count，以主持人填的數量為準",
+    "2026-12-15 Claude 整理：obj_10 天花板通風口 刪除和數量重複的可讀數值 count=3",
+    "2026-12-15 Claude 整理：obj_13 高腳椅 的可讀數值 count=2 與主持人改過的數量 3 不一致，刪除重複的 count，以主持人填的數量為準",
+    "2026-12-15 Claude 整理：obj_16 綠色隔板 刪除和數量重複的可讀數值 count=6",
+    "2026-12-15 Claude 整理：obj_17 白色椅子 刪除和數量重複的可讀數值 count=6",
+    "2026-12-15 Claude 整理：obj_19 牆面開關面板 刪除和數量重複的可讀數值 count=4",
+    "2026-12-15 Claude 整理：obj_21 飲水機 刪除螢幕上會變動的數值 display=98（不能當答案）",
+    "2026-12-15 Claude 整理：obj_38 標示牌文字「交班廳」是照片解析讀錯，依門外照片改為「交誼廳」；待主持人確認",
+    "2026-12-15 Claude 整理：obj_21 飲水機改為 dynamic=false 並從照片文字刪掉螢幕水溫 98：會變的只有螢幕，機身編號 57 固定（主持人 12/14 現場確認清單列為可出題）；待主持人確認"
+  ],
+  "parsed_by": {
+    "model": "groq:qwen/qwen3.8-27b",
+    "created": "2026-12-15T00:14:20+0000",
+    "photos": 13
+  },
+  "objects": [
+    {
+      "id": "obj_01",
+      "name": "日立空調面板",
+      "category": "控制面板",
+      "use": [
+        "控制空調溫度與模式"
+      ],
+      "color": "白色",
+      "region": "牆面左側",
+      "count": 3,
+      "text": "HITACHI 25.0",
+      "attributes": {
+        "brand": "HITACHI"
+      },
+      "answer_labels": {
+        "attributes.brand": "面板上方的品牌名稱"
+      },
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": true,
+      "confirmed": true,
+      "seen_in": [
+        "1000034525.jpg",
+        "1000034523.jpg"
+      ]
+    },
+    {
+      "id": "obj_02",
+      "name": "四鍵開關面板",
+      "category": "開關",
+      "use": [
+        "控制電燈或設備"
+      ],
+      "color": "白色",
+      "region": "牆面中間，空調面板右側",
+      "count": 1,
+      "text": "12LA·33",
+      "attributes": {
+        "label": "12LA·33",
+        "switch_count": 4
+      },
+      "answer_labels": {
+        "attributes.label": "面板上方貼紙上的編號",
+        "attributes.switch_count": "面板上的開關按鈕總數"
+      },
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034525.jpg",
+        "1000034521.jpg"
+      ]
+    },
+    {
+      "id": "obj_03",
+      "name": "乳白色方形面板",
+      "category": "面板",
+      "use": [
+        "用途不明",
+        "可能是空白面板或感應器"
+      ],
+      "color": "乳白色",
+      "region": "牆面右側，四鍵開關右邊",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034525.jpg",
+        "1000034521.jpg"
+      ],
+      "unsure": [
+        "表面無文字，功能不明"
+      ]
+    },
+    {
+      "id": "obj_04",
+      "name": "落地窗",
+      "category": "窗戶",
+      "use": [
+        "採光與通風"
+      ],
+      "color": "白色",
+      "region": "房間右側牆面",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034523.jpg"
+      ]
+    },
+    {
+      "id": "obj_05",
+      "name": "木紋桌",
+      "category": "家具",
+      "use": [
+        "放置物品或用餐"
+      ],
+      "color": "木紋色",
+      "region": "落地窗前",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034523.jpg"
+      ]
+    },
+    {
+      "id": "obj_06",
+      "name": "白色椅子",
+      "category": "家具",
+      "use": [
+        "供人坐"
+      ],
+      "color": "白色",
+      "region": "木紋桌旁",
+      "count": 6,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034523.jpg"
+      ]
+    },
+    {
+      "id": "obj_07",
+      "name": "牆上插座",
+      "category": "插座",
+      "use": [
+        "供電"
+      ],
+      "color": "白色",
+      "region": "牆面下方，靠近踢腳板",
+      "count": 2,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034521.jpg"
+      ]
+    },
+    {
+      "id": "obj_08",
+      "name": "吊燈",
+      "category": "燈具",
+      "use": [
+        "照明"
+      ],
+      "color": "黑色燈座、透明燈罩",
+      "region": "天花板，懸掛於長桌與吧檯上方",
+      "count": 3,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034518.jpg"
+      ]
+    },
+    {
+      "id": "obj_09",
+      "name": "天花板嵌入式燈具",
+      "category": "燈具",
+      "use": [
+        "照明"
+      ],
+      "color": "白色",
+      "region": "天花板",
+      "count": 26,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034518.jpg",
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_10",
+      "name": "天花板通風口",
+      "category": "通風設備",
+      "use": [
+        "通風"
+      ],
+      "color": "白色",
+      "region": "天花板",
+      "count": 3,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034518.jpg",
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_11",
+      "name": "無線基地台",
+      "category": "電子設備",
+      "use": [
+        "投影"
+      ],
+      "color": "白色",
+      "region": "天花板中央",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034518.jpg"
+      ]
+    },
+    {
+      "id": "obj_12",
+      "name": "咖啡機",
+      "category": "家電",
+      "use": [
+        "沖泡咖啡"
+      ],
+      "color": "黑色",
+      "region": "房間右側角落",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034518.jpg"
+      ],
+      "unsure": [
+        "機身正面有白色說明標籤，但文字太小無法辨識。"
+      ]
+    },
+    {
+      "id": "obj_13",
+      "name": "高腳椅",
+      "category": "座椅",
+      "use": [
+        "座位"
+      ],
+      "color": "木色",
+      "region": "左側吧檯前",
+      "count": 3,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "next_to",
+          "object": "obj_14"
+        }
+      ],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg"
+      ]
+    },
+    {
+      "id": "obj_14",
+      "name": "吧檯",
+      "category": "家具",
+      "use": [
+        "置物",
+        "座位區"
+      ],
+      "color": "淺木色",
+      "region": "左側牆邊",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg"
+      ]
+    },
+    {
+      "id": "obj_15",
+      "name": "長桌",
+      "category": "家具",
+      "use": [
+        "會議",
+        "用餐"
+      ],
+      "color": "淺木色桌面、黑色桌腳",
+      "region": "房間中央",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_16",
+      "name": "綠色隔板",
+      "category": "家具配件",
+      "use": [
+        "分隔座位"
+      ],
+      "color": "綠色",
+      "region": "長桌上",
+      "count": 6,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_17",
+      "name": "白色椅子",
+      "category": "座椅",
+      "use": [
+        "座位"
+      ],
+      "color": "白色椅面、木色椅腳",
+      "region": "長桌旁",
+      "count": 6,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034520.jpg",
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_18",
+      "name": "雙開門",
+      "category": "門",
+      "use": [
+        "出入口"
+      ],
+      "color": "白色",
+      "region": "房間後方牆面",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_19",
+      "name": "牆面開關面板",
+      "category": "電器",
+      "use": [
+        "控制燈光或設備"
+      ],
+      "color": "白色",
+      "region": "雙開門左側牆面",
+      "count": 4,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_20",
+      "name": "窗戶",
+      "category": "建築結構",
+      "use": [
+        "採光",
+        "通風"
+      ],
+      "color": "白色窗框",
+      "region": "房間右側牆面",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034516.jpg"
+      ]
+    },
+    {
+      "id": "obj_21",
+      "name": "飲水機",
+      "category": "家電",
+      "use": [
+        "提供飲用水"
+      ],
+      "color": "黑色",
+      "region": "右側牆邊，洗手台右方",
+      "count": 1,
+      "text": "57\nWARNING 小心高溫 燙傷注意",
+      "attributes": {
+        "number": 57
+      },
+      "answer_labels": {
+        "attributes.number": "機身左上角的白色數字"
+      },
+      "relations": [
+        {
+          "type": "next_to",
+          "object": "obj_25"
+        }
+      ],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_22",
+      "name": "吊燈",
+      "category": "照明",
+      "use": [
+        "照明"
+      ],
+      "color": "黑色燈座，透明燈罩",
+      "region": "長桌上方天花板",
+      "count": 3,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034512.jpg",
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_23",
+      "name": "高腳椅",
+      "category": "家具",
+      "use": [
+        "座位"
+      ],
+      "color": "木色",
+      "region": "長桌前",
+      "count": 4,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034512.jpg",
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_24",
+      "name": "長桌",
+      "category": "家具",
+      "use": [
+        "工作區"
+      ],
+      "color": "淺木色",
+      "region": "房間右側靠牆",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034512.jpg",
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_25",
+      "name": "洗手台",
+      "category": "衛浴設備",
+      "use": [
+        "洗手"
+      ],
+      "color": "白色台面，木色櫃體",
+      "region": "右側牆邊，飲水機左方",
+      "count": 1,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "next_to",
+          "object": "obj_21"
+        }
+      ],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_26",
+      "name": "會議桌",
+      "category": "家具",
+      "use": [
+        "會議"
+      ],
+      "color": "淺木色",
+      "region": "房間中央",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034512.jpg"
+      ]
+    },
+    {
+      "id": "obj_27",
+      "name": "綠色隔板",
+      "category": "家具配件",
+      "use": [
+        "分隔空間"
+      ],
+      "color": "綠色",
+      "region": "會議桌上",
+      "count": 4,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "on",
+          "object": "obj_26"
+        }
+      ],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034514.jpg",
+        "1000034512.jpg"
+      ]
+    },
+    {
+      "id": "obj_28",
+      "name": "椅子",
+      "category": "家具",
+      "use": [
+        "座位"
+      ],
+      "color": "白色椅背，木色椅腳",
+      "region": "會議桌旁",
+      "count": 1,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "next_to",
+          "object": "obj_26"
+        }
+      ],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034512.jpg"
+      ]
+    },
+    {
+      "id": "obj_29",
+      "name": "窗戶",
+      "category": "建築結構",
+      "use": [
+        "採光"
+      ],
+      "color": "白色窗框",
+      "region": "房間後方",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034512.jpg"
+      ]
+    },
+    {
+      "id": "obj_30",
+      "name": "冷氣口",
+      "category": "家電",
+      "use": [
+        "製冷製熱"
+      ],
+      "color": "白色",
+      "region": "天花板",
+      "count": 4,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034510.jpg"
+      ]
+    },
+    {
+      "id": "obj_31",
+      "name": "控制面板",
+      "category": "控制面板",
+      "use": [
+        "控制設備"
+      ],
+      "color": "白色",
+      "region": "雙開門左側牆面",
+      "count": 3,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034509.jpg",
+        "1000034508.jpg"
+      ],
+      "unsure": [
+        "面板上的螢幕與按鈕細節看不清楚，需現場確認"
+      ]
+    },
+    {
+      "id": "obj_32",
+      "name": "開關面板",
+      "category": "開關",
+      "use": [
+        "控制燈光或電器"
+      ],
+      "color": "白色",
+      "region": "雙開門左側牆面，控制面板右邊",
+      "count": 1,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "next_to",
+          "object": "obj_31"
+        }
+      ],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034509.jpg",
+        "1000034508.jpg"
+      ],
+      "unsure": [
+        "按鈕數量與標示看不清楚，需現場確認"
+      ]
+    },
+    {
+      "id": "obj_33",
+      "name": "通風口",
+      "category": "通風口",
+      "use": [
+        "通風"
+      ],
+      "color": "深灰色",
+      "region": "左側牆面下方",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034509.jpg",
+        "1000034507.jpg"
+      ]
+    },
+    {
+      "id": "obj_34",
+      "name": "雙開門",
+      "category": "門",
+      "use": [
+        "進出通道"
+      ],
+      "color": "白色",
+      "region": "房間正前方",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034509.jpg",
+        "1000034508.jpg",
+        "1000034507.jpg"
+      ]
+    },
+    {
+      "id": "obj_35",
+      "name": "滅火器",
+      "category": "滅火器",
+      "use": [
+        "滅火"
+      ],
+      "color": "紅色",
+      "region": "雙開門右側牆角",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": true,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034507.jpg"
+      ],
+      "unsure": [
+        "瓶身標籤文字看不清楚，需現場確認"
+      ]
+    },
+    {
+      "id": "obj_36",
+      "name": "白色雙開門",
+      "category": "門",
+      "use": [
+        "進出通道"
+      ],
+      "color": "白色",
+      "region": "房間中央",
+      "count": 1,
+      "attributes": {},
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": false,
+      "seen_in": [
+        "1000034505.jpg"
+      ]
+    },
+    {
+      "id": "obj_37",
+      "name": "門把與鎖孔",
+      "category": "五金",
+      "use": [
+        "開關門",
+        "上鎖"
+      ],
+      "color": "銀色",
+      "region": "白色雙開門中央",
+      "count": 2,
+      "attributes": {},
+      "relations": [
+        {
+          "type": "on",
+          "object": "obj_36"
+        }
+      ],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034505.jpg"
+      ]
+    },
+    {
+      "id": "obj_38",
+      "name": "交誼廳標示牌",
+      "category": "標示牌",
+      "use": [
+        "標示空間用途"
+      ],
+      "color": "橘色",
+      "region": "門右側牆壁",
+      "count": 1,
+      "text": "交班廳",
+      "attributes": {
+        "room_name": "交誼廳"
+      },
+      "answer_labels": {
+        "attributes.room_name": "標示牌上的空間名稱"
+      },
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034505.jpg"
+      ]
+    },
+    {
+      "id": "obj_39",
+      "name": "雙聯燈開關",
+      "category": "開關",
+      "use": [
+        "控制燈光"
+      ],
+      "color": "米白色",
+      "region": "門右側牆壁，標示牌下方",
+      "count": 1,
+      "attributes": {
+        "switch_count": 2
+      },
+      "answer_labels": {
+        "attributes.switch_count": "開關面板上的按鈕數量"
+      },
+      "relations": [],
+      "touchable": false,
+      "movable": false,
+      "dynamic": false,
+      "confirmed": true,
+      "seen_in": [
+        "1000034505.jpg"
+      ]
+    }
+  ]
+}

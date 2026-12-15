@@ -1,0 +1,114 @@
+{
+  "game_id": "room-12-gen-20261215-005758",
+  "scene_id": "room-12",
+  "title": "偵探之謎",
+  "status": "測試中",
+  "approval": "已核准",
+  "story": "偵探入室，僅需觀察周遭，切勿觸碰任何設備。",
+  "levels": [
+    {
+      "step": 1,
+      "clue": "潔白的守門者，四把鑰匙排成列，站在冷風兄弟右側的牆心，仰望上方貼紙，找最後一位數。",
+      "references": [
+        {
+          "object_id": "obj_02",
+          "constraints": {
+            "color": "白色",
+            "region": "牆面中間，空調面板右側"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "3",
+      "answer_source": {
+        "object_id": "obj_02",
+        "field": "attributes.label",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "它像房間的眼睛，控制光與暗的節奏。",
+        "牆面正中、空調右側，有一塊白色四鍵面板。",
+        "找四鍵開關面板，上方貼紙的最後一個數字即是答案。"
+      ]
+    },
+    {
+      "step": 2,
+      "clue": "白色的呼吸口，散佈於屋頂之上，像星星點點，靜靜讓空氣流過，數一數它們的總數。",
+      "references": [
+        {
+          "object_id": "obj_10",
+          "constraints": {
+            "region": "天花板",
+            "use": "通風"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "count"
+      ],
+      "answer_type": "number",
+      "answer": "3",
+      "answer_source": {
+        "object_id": "obj_10",
+        "field": "count",
+        "transform": "identity"
+      },
+      "hints": [
+        "它們是屋頂的呼吸孔，讓空氣自由進出。",
+        "天花板上、白色的通風口，形似小圓盤。",
+        "數一數天花板通風口的總數，即為答案。"
+      ]
+    },
+    {
+      "step": 3,
+      "clue": "米白的雙生守護，倚門右牆，標示牌下低語，兩個按鈕相伴，觀察其數量。",
+      "references": [
+        {
+          "object_id": "obj_39",
+          "constraints": {
+            "color": "米白色",
+            "region": "門右側牆壁，標示牌下方"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "2",
+      "answer_source": {
+        "object_id": "obj_39",
+        "field": "attributes.switch_count",
+        "transform": "identity"
+      },
+      "hints": [
+        "它是門旁的燈光指揮官，兩個手臂協同工作。",
+        "門右側牆壁、標示牌下方，米白色的雙聯開關。",
+        "雙聯燈開關面板上有幾個按鈕，數出那個數字。"
+      ]
+    }
+  ],
+  "final_code": "332",
+  "final_code_from": [
+    1,
+    2,
+    3
+  ],
+  "generated_by": {
+    "mode": "pipeline",
+    "model": "groq:openai/gpt-oss-120b",
+    "created": "2026-12-15T00:57:58+0000",
+    "theme": "偵探",
+    "remote_ready": true,
+    "style": "riddle",
+    "seed": 377075
+  },
+  "approved_by": "李怡萱",
+  "approved_at": "2026-12-15T01:02:41+0000"
+}

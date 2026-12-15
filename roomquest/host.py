@@ -109,6 +109,8 @@ def rows_to_scene(rows: list[list[Any]], base: dict[str, Any]) -> tuple[dict[str
             # 值沒被改過就保留原本的型別（表格裡一律是文字，"23" 與 23 看不出差別）
             attributes[k] = old_attributes[k] if k in old_attributes and str(old_attributes[k]) == v else _table_value(v)
         labels = _parse_pairs(_cell(row, "數值說明"), "數值說明", name, errors)
+        if "count" in attributes:
+            errors.append(f"「{name}」的可讀數值裡有 count；數量請只填在「數量」欄，兩邊都填容易不一致。")
         for key, value in attributes.items():
             if key not in labels and not isinstance(value, bool):  # 是非值不會拿來當答案
                 errors.append(f"「{name}」的數值 {key} 沒有說明；AI 出題時只看得到說明，請在「數值說明」寫 {key}=要讀物品上的哪裡。")

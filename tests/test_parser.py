@@ -98,7 +98,7 @@ def test_same_object_in_two_batches_is_merged_and_conflicts_go_to_host():
 
 def test_incomplete_objects_and_failed_batches_are_reported_not_filled():
     missing_region = {"name": "投影機", "readings": [{"key": "brand", "value": "EPSON", "label": "品牌字"}]}
-    result, _ = run_fake({"objects": [missing_region, {"region": "講桌上"}, NOTICE]}, "抱歉，我看不清楚")
+    result, _ = run_fake({"objects": [missing_region, {"region": "講桌上"}, NOTICE]}, "抱歉，我看不清楚", photos=PHOTOS[:4])
     names = [o["name"] for o in result.scene["objects"]]
     assert names == ["粉紅色公告"]
     text = "\n".join(result.issues)
@@ -261,3 +261,34 @@ def test_host_page_builds_and_renames_photos(tmp_path):
     assert [Path(p).name for p in photos] == ["IMG_001.jpg", "IMG_001_2.jpg"]   # 同名照片不會互相覆蓋
     assert build_host_app(tmp_path / "scenes", tmp_path / "logs",
                           vision_llm_factory=FakeVision, text_llm_factory=lambda: None) is not None
+
+
+def test_failed_batch_is_retried_one_photo_at_a_time():
+    single = {"objects": [dict(BOARD, seen_in=[])]}
+    result, llm = run_fake("Request too large", single, single, single, photos=PHOTOS[:3])
+    assert [len(c["images"]) for c in llm.calls] == [3, 1, 1, 1]
+    assert result.trace[0]["split_into_single_photos"] is True
+    assert not any("解析失敗" in i for i in result.issues)
+    assert [o["name"] for o in result.scene["objects"]] == ["黑板"]
+
+
+def test_count_reading_is_merged_into_count():
+    lamps = {"name": "吊燈", "region": "吧台上方", "count": 1,
+             "readings": [{"key": "count", "value": 3, "label": "吊燈總數"}]}
+    result, _ = run_fake({"objects": [lamps]}, photos=PHOTOS[:1])
+    obj = result.scene["objects"][0]
+    assert obj["count"] == 3 and "count" not in obj["attributes"]
+
+
+def test_host_table_rejects_count_in_readings():
+    result, _ = run_fake({"objects": [NOTICE]}, photos=PHOTOS[:1])
+    rows = scene_to_rows(result.scene)
+    rows[0][COLUMNS.index("可讀數值")] = "extension=5036；count=2"
+    rows[0][COLUMNS.index("數值說明")] = "extension=分機；count=數量"
+    _, errors = rows_to_scene(rows, result.scene)
+    assert any("數量請只填在「數量」欄" in e for e in errors)
+
+
+def test_reading_found_in_multi_line_text():
+    assert reading_found("Point", {"attributes": {}, "text": "Point\nDF-168"})
+    assert not reading_found("B0203", {"attributes": {"room_number": "B2023"}, "text": "B2023 教室"})

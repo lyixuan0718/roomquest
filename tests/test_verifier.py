@@ -141,3 +141,39 @@ def test_feedback_lists_only_failed_levels():
     feedback = verify(scene, game).to_feedback()
     assert "第 2 關" in feedback and "AMBIGUOUS_TARGET" in feedback
     assert "第 1 關" not in feedback
+
+
+# ---- 2026-12-15 交誼廳主持人預覽發現的問題 ----------------------------------------
+def _count_level(clue, hints, name="雙聯燈開關", field="attributes.switch_count", value=2):
+    scene = copy.deepcopy(SCENE)
+    obj = scene["objects"][0]
+    obj.update({"name": name, "attributes": dict(obj.get("attributes") or {}, switch_count=value),
+                "answer_labels": {field: "開關面板上的按鈕數量"}})
+    game = copy.deepcopy(GAME)
+    level = game["levels"][0]
+    level.update({"clue": clue, "hints": hints, "answer": str(value),
+                  "answer_source": {"object_id": obj["id"], "field": field, "transform": "identity"}})
+    level["references"][0]["object_id"] = obj["id"]
+    return scene, game
+
+
+def test_counting_answer_written_in_chinese_is_an_error():
+    from roomquest.verifier import verify
+    scene, game = _count_level("米白的守護者，兩個按鈕相伴，觀察其數量。", ["它有兩個手臂。", "門右側牆壁。", "數一數按鈕。"],
+                               name="米白開關")
+    codes = [(i.code, i.severity) for i in verify(scene, game).issues if i.step == 1]
+    assert ("ANSWER_IN_CLUE", "error") in codes
+
+
+def test_counting_answer_in_object_name_is_an_error():
+    from roomquest.verifier import verify
+    scene, game = _count_level("門右側米白色的面板，數數上面有幾個按鈕。", ["門邊。", "標示牌下方。", "數按鈕。"])
+    assert "ANSWER_IN_NAME" in [i.code for i in verify(scene, game).errors]
+
+
+def test_number_words_and_quantity_mentions():
+    from roomquest.verifier import number_words, quantity_mentions
+    assert {"2", "二", "兩", "雙"} <= number_words(2) and "十六" in number_words(16) and "十" in number_words(10)
+    assert quantity_mentions("四把鑰匙排成列", 4) == ["四把"]
+    assert quantity_mentions("第三關：找到白色面板", 3) == []          # 「第三」不是數量
+    assert quantity_mentions("共 16 個孔", 16) == ["16 個"]

@@ -114,12 +114,14 @@ SYSTEM_PARSE = """你是 RoomQuest 的場景盤點員。RoomQuest 是在真實�
 1. 只列照片裡真的看得到的東西，不要推測照片外的物品。
 2. 文字逐字抄寫；看不清楚的字元用 ? 代替，絕對不要猜數字。數量也一樣：數不清楚就在 unsure 寫明「需現場確認」。
    同樣的東西有好幾個、排在一起（例如一排三盞吊燈、牆上三個控制面板）時，列成一個物品，count 寫總數；
-   數數量也是一種好玩的關卡，所以可以數的東西一定要寫 count。
+   數數量也是一種好玩的關卡，所以可以數的東西一定要寫 count（數量只寫在 count，不要再放進 readings）。
+   螢幕上會變的數字（溫度、時間、水溫、電量）不要放進 readings。
 3. readings 是玩家可能被要求讀出或數出的值：key 用簡短英文 snake_case（例如 extension、model、room、label、vertical_vents），
    label 用中文說明這個值在物品上的什麼地方（例如「公告最後括號裡的分機號碼」），讓沒看過照片的人也知道要讀哪裡。
 4. region 用房間裡固定的大物件描述相對位置（例如「黑板右上角」「前門外」「講桌上」），不要用「照片左邊」這種說法。
 5. use 寫物品的用途（例如「提醒擦桌椅」「標示教室」）。
-6. movable：小東西、可以被拿走的（滑鼠、粉筆盒）為 true。dynamic：內容會變（黑板上的字、課程表、螢幕畫面、日曆）為 true。
+6. movable：小東西、可以被拿走的（滑鼠、粉筆盒）為 true。dynamic：整個物品的內容都會變（黑板上的字、課程表、電視螢幕、日曆）才是 true；
+   只有螢幕會變、機身上的編號或品牌固定的（例如飲水機、冷氣面板），dynamic 為 false，螢幕上的數字不要放進 readings。
 7. relations 只在同一組照片裡清楚看得到時填，type 只能是 on、in、under、next_to，object_name 寫另一個物品的 name。
 8. 不要記錄人臉、姓名、學號、手機號碼等個人資料；遇到就略過，並在 unsure 註明。
 9. seen_in 寫這個物品出現在哪幾張照片（用題目給的檔名）。
@@ -197,6 +199,7 @@ def _clean_object(raw: Any, batch_files: list[str], index: int, issues: list[str
         return None
 
     readings, labels, unsure = {}, {}, []
+    count_reading = None
     for reading in raw.get("readings") or []:
         if not isinstance(reading, dict) or not re.fullmatch(r"[a-z][a-z0-9_]*", str(reading.get("key", ""))):
             issues.append(f"「{name}」有一筆讀數的 key 不合格式，已略過：{reading!r}"[:160])
@@ -204,6 +207,10 @@ def _clean_object(raw: Any, batch_files: list[str], index: int, issues: list[str
         if reading.get("value") in (None, ""):
             continue
         key, value = reading["key"], _clean_value(reading["value"])
+        if key == "count":  # 數量只放在 count 欄位；同一個數量存兩份，主持人改了一份另一份就會錯
+            if isinstance(value, int) and value > 0:
+                count_reading = value
+            continue
         readings[key] = value
         if isinstance(reading.get("label"), str) and reading["label"].strip():
             labels[f"attributes.{key}"] = reading["label"].strip()
@@ -217,13 +224,19 @@ def _clean_object(raw: Any, batch_files: list[str], index: int, issues: list[str
     if isinstance(raw.get("unsure"), str) and raw["unsure"].strip():
         unsure.insert(0, raw["unsure"].strip())
     count = raw.get("count")
+    count = count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else None
+    if count_reading is not None:
+        if count in (None, 1):
+            count = count_reading
+        elif count != count_reading:
+            unsure.append(f"數量讀到兩個不同的值：{count} / {count_reading}，需現場確認")
     return {
         "name": name.strip(),
         "category": str(raw.get("category") or "").strip() or name.strip(),
         "use": [str(u).strip() for u in raw.get("use") or [] if str(u).strip()],
         "color": str(raw.get("color") or "").strip(),
         "region": region.strip(),
-        "count": count if isinstance(count, int) and not isinstance(count, bool) and count > 0 else 1,
+        "count": count or 1,
         "text": str(raw["text"]).strip() if isinstance(raw.get("text"), str) and raw["text"].strip() else None,
         "attributes": readings,
         "answer_labels": labels,
@@ -325,8 +338,9 @@ def parse_photos(photos: list[str | Path], llm: VisionLLM, scene_id: str, title:
     found: list[dict[str, Any]] = []
     retries = getattr(llm, "retries", None)
 
-    for start in range(0, len(paths), batch_size):
-        batch_paths = paths[start:start + batch_size]
+    queue = [paths[i:i + batch_size] for i in range(0, len(paths), batch_size)]
+    while queue:
+        batch_paths = queue.pop(0)
         batch = [(p.name, captions.get(p.name, "")) for p in batch_paths]
         user = _user_prompt(batch, context)
         images = [(p.name, encode_image(p)) for p in batch_paths]
@@ -343,8 +357,13 @@ def parse_photos(photos: list[str | Path], llm: VisionLLM, scene_id: str, title:
                 raise PlannerError("回覆裡沒有 objects 陣列。")
         except PlannerError as exc:
             entry["error"] = str(exc)
-            issues.append(f"照片 {', '.join(n for n, _ in batch)} 解析失敗：{exc}；這幾張照片的物品請主持人手動新增。")
             raw_objects = []
+            if len(batch_paths) > 1:
+                # 一次多張可能超過輸出額度（Groq 免費額度每分鐘輸出 token 有上限）：改成一張一張重試
+                entry["split_into_single_photos"] = True
+                queue = [[p] for p in batch_paths] + queue
+            else:
+                issues.append(f"照片 {batch[0][0]} 解析失敗：{exc}；這張照片的物品請主持人手動新增。")
         entry["seconds"] = round(time.time() - began, 1)
         entry["rate_limit_waits"] = retries[before:] if isinstance(retries, list) else []
         entry["objects_returned"] = len(raw_objects)
@@ -354,7 +373,7 @@ def parse_photos(photos: list[str | Path], llm: VisionLLM, scene_id: str, title:
             obj = _clean_object(raw, batch_files, index, issues)
             if obj:
                 found.append(obj)
-        if pause and start + batch_size < len(paths):
+        if pause and queue:
             sleep(pause)
 
     objects = merge_objects(found, issues)

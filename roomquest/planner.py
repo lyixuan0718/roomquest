@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from .verifier import Report, apply_transform, get_field, object_matches, verify, visible_in_photos
+from .verifier import Report, answer_in_name, apply_transform, get_field, object_matches, verify, visible_in_photos
 
 DEFAULT_MODEL = "groq:openai/gpt-oss-120b"
 SAFE_ACTIONS = ["observe", "count", "read"]
@@ -140,6 +140,8 @@ def _answer_sources(obj: dict[str, Any]) -> list[dict[str, str]]:
     def add(field_path: str, transform: str) -> None:
         value = get_field(obj, field_path)
         answer = apply_transform(value, transform) if value is not None else None
+        if answer and answer_in_name(obj, {"field": field_path}, answer):
+            return  # 數「雙聯開關」有幾個按鈕：名稱已經說出答案，不當候選
         if answer and not any(s["field"] == field_path and s["answer"] == answer for s in sources):
             sources.append({"field": field_path, "transform": transform, "answer": answer,
                             "label": answer_label(obj, field_path)})
@@ -238,11 +240,13 @@ SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程
 1. 線索必須讓玩家在現場「只會找到一個」目標：計畫中的每一個條件（顏色、區域、用途、相對位置）都要寫進線索，可以換成自然的說法。
 2. 線索不可以直接寫出物品名稱或類別名稱，改用外觀、位置或用途描述。
 3. 線索要說清楚玩家要做什麼：讀哪裡的數字、數什麼、取第幾個字。
-4. 線索不可以寫出答案。
-5. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
+4. 線索不可以寫出答案。要數數量的關卡（what_to_read 是總數或數量），線索與提示都不能用任何方式說出那個數量：
+   阿拉伯數字、中文數字、「兩」「雙」都不行，也不要用數量描述物品（例如不要寫「四鍵」「兩個按鈕」）。
+5. 外觀只能用計畫裡給的資訊（顏色、位置、用途、appearance）；資料沒寫的形狀、材質、大小不要自己補（例如不要說它是圓的）。
+6. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
    線索與提示都不可以出現程式用語（例如英文欄位名稱、obj_01、「欄位」「屬性」）；what_to_read 說明的就是玩家在現場要讀的東西。
-6. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
-7. 只輸出一個 JSON 物件，不要其他文字。
+7. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
+8. 只輸出一個 JSON 物件，不要其他文字。
 
 輸出格式：
 {"title": "遊戲名稱", "story": "兩句以內的開場故事，並提醒只需要觀察、不要觸碰設備", "levels": [{"step": 1, "clue": "...", "hints": ["...", "...", "..."]}]}"""
@@ -253,14 +257,16 @@ SYSTEM_BASELINE = """你是解謎遊戲設計師。根據教室的場景資料�
 {"title": "...", "story": "...", "levels": [{"step": 1, "clue": "...", "references": [{"object_id": "obj_01", "constraints": {"color": "...", "region": "..."}}], "actions": ["observe", "read"], "answer_type": "number", "answer": "...", "answer_source": {"object_id": "obj_01", "field": "attributes.xxx", "transform": "identity 或 last_digit 或 digits"}, "hints": ["...", "...", "..."]}], "final_code": "...", "final_code_from": [1, 2, 3]}
 constraints 可用的欄位：category、color、region、use、count、text、attributes.*，以及關係 on、in、under、next_to（值為物品 id）。"""
 
-RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、6 條）
+RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、7 條；第 4、5 條照樣遵守）
 1. 不要寫成直白的說明。用謎語、比喻、擬人或諧音描述目標物品，讓玩家先「猜出」是哪個東西；
    conditions_to_include 的每個條件（顏色、位置、用途、相對位置）都要能從謎面推出來，可以藏在比喻裡。
    appearance 是物品的其他外觀與用途，可以拿來編謎面。
 2. 謎語只用來找物品。要讀或要數什麼仍然要說清楚（例如「數數看共有幾個」「牠額頭上的號碼」），答案本身不能變成猜謎。
 3. 諧音只能用在線索文字裡，答案不能依賴諧音。
 4. 第 1 層提示換一個角度暗示；第 2 層直接說位置與顏色；第 3 層說出物品名稱與要讀或要數的東西（仍不寫答案）。
-5. 每條線索 80 字以內，讀起來要像一道謎題，而不是說明書。"""
+5. 每條線索 80 字以內，讀起來要像一道謎題，而不是說明書。
+6. 比喻不能借用現場可能真的存在、會被誤認的東西。例如開關的「鍵」不要說成「鑰匙」，玩家會真的去找鑰匙；
+   比喻之後，提示要能把玩家帶回正確的物品。"""
 
 STYLES = {"plain": "直述", "riddle": "謎語"}
 

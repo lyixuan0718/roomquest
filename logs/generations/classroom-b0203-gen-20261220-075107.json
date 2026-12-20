@@ -1,0 +1,150 @@
+{
+  "summary": {
+    "mode": "host_write",
+    "passed": true,
+    "api_calls": 1,
+    "plan_revisions": 0,
+    "write_revisions": 0,
+    "first_plan_error_codes": [],
+    "final_error_codes": [],
+    "final_warning_codes": [],
+    "error": null,
+    "seconds": 2.5
+  },
+  "game": {
+    "game_id": "classroom-b0203-gen-20261220-075107",
+    "scene_id": "classroom-b0203",
+    "title": "偵探課室謎案",
+    "status": "測試中",
+    "approval": "待主持人核准",
+    "story": "偵探收到神秘訊息，教室內藏有線索。只要觀察、不要觸碰設備，即可展開調查。",
+    "levels": [
+      {
+        "step": 1,
+        "clue": "深灰的守門人，站在入口外，身披教室代號的衣裳，只露出尾巴的數字，請細看。",
+        "references": [
+          {
+            "object_id": "obj_07",
+            "constraints": {
+              "color": "深灰色",
+              "region": "前門外"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "3",
+        "answer_source": {
+          "object_id": "obj_07",
+          "field": "attributes.room",
+          "transform": "last_digit"
+        },
+        "hints": [
+          "前門外的入口處",
+          "深灰色的牌子，貼在門口旁邊，寫著教室代號",
+          "那是教室門牌，讀出上面編號最後的那位數字"
+        ],
+        "hint_image": "../photos/07_outside_front_door.jpg"
+      },
+      {
+        "step": 2,
+        "clue": "窗邊角落的白色寶盒，側面有上方與下方各排直直的呼吸孔，請把所有孔數清楚。",
+        "references": [
+          {
+            "object_id": "obj_02",
+            "constraints": {
+              "color": "白色",
+              "region": "窗邊角落"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "count"
+        ],
+        "answer_type": "number",
+        "answer": "16",
+        "answer_source": {
+          "object_id": "obj_02",
+          "field": "attributes.vertical_vents",
+          "transform": "identity"
+        },
+        "hints": [
+          "窗邊的角落",
+          "白色的鐵箱靠近窗框，側面有上方與下方各排直直的通風孔",
+          "牆上掛的白色收納箱，請數它側面所有的通風孔"
+        ],
+        "hint_image": "../photos/03_board_right_corner.jpg"
+      },
+      {
+        "step": 3,
+        "clue": "黑板正下方牆上的米色面板，表面有小孔，孔上方寫著數字，請依序讀出這些數字。",
+        "references": [
+          {
+            "object_id": "obj_14",
+            "constraints": {
+              "color": "米色",
+              "region": "黑板下方"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "23",
+        "answer_source": {
+          "object_id": "obj_14",
+          "field": "attributes.labels",
+          "transform": "digits"
+        },
+        "hints": [
+          "黑板正下方的牆上",
+          "米色的面板貼在黑板底下，表面有幾個網路孔，孔上方有標示的數字",
+          "那是牆上的米色網路面板，請把上方的數字依序念出"
+        ],
+        "hint_image": "../photos/11_board_bottom_closeup.jpg"
+      }
+    ],
+    "final_code": "31623",
+    "final_code_from": [
+      1,
+      2,
+      3
+    ],
+    "generated_by": {
+      "mode": "pipeline",
+      "model": "groq:openai/gpt-oss-120b",
+      "created": "2026-12-20T07:51:07+0000",
+      "theme": "偵探",
+      "remote_ready": true,
+      "style": "riddle",
+      "seed": 934370,
+      "revised_from": "classroom-b0203-gen-20261220-074355",
+      "host_feedback": {
+        "2": "「倉庫」會讓人以為是房間或櫃子，請改成比較像箱子的比喻，並先說出在窗邊角落。",
+        "3": "「小門」會讓人去找門，「背上」位置也不對。請第一句先用白話說出位置（黑板正下方的牆上），比喻只能用來形容面板本身，數字是標在面板上方。"
+      },
+      "revision": "write"
+    }
+  },
+  "report": {
+    "passed": true,
+    "failed_steps": [],
+    "issues": []
+  },
+  "trace": [
+    {
+      "stage": "host_write",
+      "attempt": 1,
+      "temperature": 0.7,
+      "user_prompt": "遊戲主題：偵探\n遊戲範圍：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n關卡計畫：\n[\n {\n  \"step\": 2,\n  \"target_name_do_not_write\": \"白色壁掛鐵箱\",\n  \"target_category_do_not_write\": \"鐵箱\",\n  \"conditions_to_include\": {\n   \"color\": \"白色\",\n   \"region\": \"窗邊角落\"\n  },\n  \"what_to_read\": \"箱子側面「直的」通風孔總數（上下兩排加起來）的整個值\",\n  \"object_text_on_site\": null,\n  \"actions\": [\n   \"observe\",\n   \"count\"\n  ],\n  \"idea\": \"\",\n  \"appearance\": {\n   \"color\": \"白色\",\n   \"region\": \"窗邊角落\",\n   \"use\": [\n    \"收納設備\"\n   ],\n   \"movable\": false\n  }\n },\n {\n  \"step\": 3,\n  \"target_name_do_not_write\": \"網路孔面板\",\n  \"target_category_do_not_write\": \"網路孔\",\n  \"conditions_to_include\": {\n   \"color\": \"米色\",\n   \"region\": \"黑板下方\"\n  },\n  \"what_to_read\": \"網路孔上方標示的數字的其中所有數字依序組合\",\n  \"object_text_on_site\": \"2 3\",\n  \"actions\": [\n   \"observe\",\n   \"read\"\n  ],\n  \"idea\": \"\",\n  \"appearance\": {\n   \"color\": \"米色\",\n   \"region\": \"黑板下方\",\n   \"use\": [\n    \"接網路線\"\n   ],\n   \"movable\": false\n  }\n }\n]\n\n上一版的文字：\n{\"2\": {\"clue\": \"窗邊的白色倉庫，側臉長滿直條的呼吸孔，請數清它們的總數。\", \"hints\": [\"窗邊的角落\", \"白色的鐵箱，靠近窗框，側面排列著多排直直的通風孔\", \"那是牆上的收納鐵箱，數一數側面的所有通風孔\"]}, \"3\": {\"clue\": \"黑板腳下的米色小門，背上寫著密碼，請把它們完整念出。\", \"hints\": [\"黑板的下方\", \"米色的面板，貼在黑板底下，表面有標示的數字\", \"那是網路插孔的面板，把上面的所有數字依序念出\"]}}\n\n主持人看過之後的意見（請依意見重寫這幾關的線索與 3 層提示）：\n- 第 2 關：「倉庫」會讓人以為是房間或櫃子，請改成比較像箱子的比喻，並先說出在窗邊角落。\n- 第 3 關：「小門」會讓人去找門，「背上」位置也不對。請第一句先用白話說出位置（黑板正下方的牆上），比喻只能用來形容面板本身，數字是標在面板上方。",
+      "reply": "{\n  \"title\": \"偵探之謎\",\n  \"story\": \"偵探們來到教室，只需要仔細觀察，千萬別觸碰任何設備。\",\n  \"levels\": [\n    {\n      \"step\": 2,\n      \"clue\": \"窗邊角落的白色寶盒，側面有上方與下方各排直直的呼吸孔，請把所有孔數清楚。\",\n      \"hints\": [\n        \"窗邊的角落\",\n        \"白色的鐵箱靠近窗框，側面有上方與下方各排直直的通風孔\",\n        \"牆上掛的白色收納箱，請數它側面所有的通風孔\"\n      ]\n    },\n    {\n      \"step\": 3,\n      \"clue\": \"黑板正下方牆上的米色面板，表面有小孔，孔上方寫著數字，請依序讀出這些數字。\",\n      \"hints\": [\n        \"黑板正下方的牆上\",\n        \"米色的面板貼在黑板底下，表面有幾個網路孔，孔上方有標示的數字\",\n        \"那是牆上的米色網路面板，請把上方的數字依序念出\"\n      ]\n    }\n  ]\n}",
+      "parsed": true
+    }
+  ]
+}

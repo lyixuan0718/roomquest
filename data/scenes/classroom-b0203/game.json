@@ -103,9 +103,9 @@
     3
   ],
   "verification": {
-    "plays_completed": 1,
+    "plays_completed": 2,
     "mode": "remote",
     "log": "logs/plays/classroom-b0203-v1.jsonl",
-    "note": "2026-12-20 同學實際遊玩一場（遠端模式），完成三關；現場模式尚未實測"
+    "note": "2026-12-20 兩位同學實際遊玩（遠端模式），皆完成三關；現場模式尚未實測"
   }
 }

@@ -198,3 +198,16 @@ def test_hint_that_writes_the_answer_is_flagged():
     game["levels"][2]["hints"][1] = "在前門外，深灰色的門牌上寫有 B0203 的字樣。"   # 答案是 3（最後一位）
     codes = [(i.code, i.step) for i in verify(b0203, game).warnings]
     assert ("ANSWER_IN_CLUE", 3) in codes
+
+
+def test_hidden_target_needs_a_plain_location():
+    """2026-12-20 玩家 B：目標很小、線索又含糊，就毫無頭緒。"""
+    from roomquest.verifier import location_in_text
+    assert location_in_text("黑板下方", "黑板正下方牆上的米色面板")
+    assert not location_in_text("黑板下方", "黑板腳下的米色小門")
+    assert location_in_text("講桌", "講桌上有一張小紙條")
+    b0203 = load_json(SCENE_DIR.parent / "classroom-b0203" / "scene.json")
+    old = load_json(SCENE_DIR.parent / "classroom-b0203" / "generated" / "classroom-b0203-gen-20261220-032922.json")
+    new = load_json(SCENE_DIR.parent / "classroom-b0203" / "generated" / "classroom-b0203-gen-20261220-075107.json")
+    assert ("VAGUE_HIDDEN_TARGET", 1) in [(i.code, i.step) for i in verify(b0203, old, remote=True).warnings]
+    assert "VAGUE_HIDDEN_TARGET" not in [i.code for i in verify(b0203, new, remote=True).issues]

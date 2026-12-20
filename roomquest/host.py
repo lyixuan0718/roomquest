@@ -14,12 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from .parser import _clean_value, prepare_photo
-from .verifier import Report, check_scene
+from .verifier import VISIBILITY, Report, check_scene
 
 # 主持人最常看、最常改的欄位放前面：確認與否、名稱位置、讀數、待確認事項
-COLUMNS = ["id", "已確認", "名稱", "位置", "可讀數值", "數值說明", "待確認事項", "顏色", "類別", "用途",
+COLUMNS = ["id", "已確認", "名稱", "位置", "顯眼程度", "可讀數值", "數值說明", "待確認事項", "顏色", "類別", "用途",
            "數量", "照片文字", "會被移動", "內容會變", "出現在照片", "併入"]
-DATATYPES = ["str", "bool", "str", "str", "str", "str", "str", "str", "str", "str",
+DATATYPES = ["str", "bool", "str", "str", "str", "str", "str", "str", "str", "str", "str",
              "number", "str", "bool", "bool", "str", "str"]
 SPLIT = re.compile(r"[；;\n]+")
 LIST_SPLIT = re.compile(r"[、，,]+")
@@ -37,7 +37,7 @@ def scene_to_rows(scene: dict[str, Any]) -> list[list[Any]]:
                   if k.startswith("attributes.")}
         cells = {
             "id": obj["id"], "已確認": bool(obj.get("confirmed")), "名稱": obj["name"],
-            "位置": obj.get("region", ""), "可讀數值": _pairs_to_text(obj.get("attributes") or {}),
+            "位置": obj.get("region", ""), "顯眼程度": obj.get("visibility", ""), "可讀數值": _pairs_to_text(obj.get("attributes") or {}),
             "數值說明": _pairs_to_text(labels), "待確認事項": "；".join(obj.get("unsure", [])),
             "顏色": obj.get("color", ""), "類別": obj.get("category", ""), "用途": "、".join(obj.get("use", [])),
             "數量": obj.get("count", 1), "照片文字": obj.get("text") or "",
@@ -144,6 +144,12 @@ def rows_to_scene(rows: list[list[Any]], base: dict[str, Any]) -> tuple[dict[str
             "confirmed": bool(_cell(row, "已確認")),
             "seen_in": [s.strip() for s in LIST_SPLIT.split(str(_cell(row, "出現在照片") or "")) if s.strip()],
         })
+        visibility = str(_cell(row, "顯眼程度") or "").strip()
+        if visibility:
+            if visibility in VISIBILITY:
+                obj["visibility"] = visibility
+            else:
+                errors.append(f"「{name}」的顯眼程度「{visibility}」只能填 {'、'.join(VISIBILITY)}（或留空）。")
         unsure = [u.strip() for u in SPLIT.split(str(_cell(row, "待確認事項") or "")) if u.strip()]
         if unsure:
             obj["unsure"] = unsure
@@ -198,7 +204,7 @@ def _apply_merges(objects: list[dict[str, Any]], merges: dict[str, str], errors:
 
 
 # ---- 主持人修改紀錄 -----------------------------------------------------------
-TRACKED_FIELDS = ["name", "category", "use", "color", "region", "count", "text", "attributes",
+TRACKED_FIELDS = ["name", "category", "use", "color", "region", "visibility", "count", "text", "attributes",
                   "answer_labels", "movable", "dynamic", "seen_in"]
 
 

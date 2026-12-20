@@ -248,6 +248,8 @@ SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程
    第 2 層說明確位置與外觀（顏色、旁邊有什麼）；第 3 層用一般人會說的日常名稱說出物品，並說要讀或要數什麼（仍不寫答案）。
    不要用一般人不懂的專有名詞（例如「網路孔面板」要說成「牆上插網路線的小面板」）。最後還有一張照片提示由程式附上。
    畫面上也會由程式另外顯示一行「要輸入什麼」，線索與提示不能和它矛盾。
+   target_visibility 是答案在物品上有多容易看到：「不顯眼」（小標籤、小字、要放大才看得到）的關卡，
+   線索要用白話寫出 target_region 的位置與外觀，不用比喻；越不顯眼，線索越要具體。
    線索與提示都不可以出現程式用語（例如英文欄位名稱、obj_01、「欄位」「屬性」）；what_to_read 說明的就是玩家在現場要讀的東西。
 7. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
 8. 只輸出一個 JSON 物件，不要其他文字。
@@ -262,7 +264,8 @@ SYSTEM_BASELINE = """你是解謎遊戲設計師。根據教室的場景資料�
 constraints 可用的欄位：category、color、region、use、count、text、attributes.*，以及關係 on、in、under、next_to（值為物品 id）。"""
 
 RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、7 條；第 4、5、6 條照樣遵守）
-0. 線索的第一句先用白話說出大概位置（例如「黑板正下方的牆上」「窗邊角落高處」），讓玩家知道往哪裡看；
+0. target_visibility 為「不顯眼」的關卡不要用謎語，照第 6 條的白話寫；謎語留給「明顯」「普通」的物品。
+   其他關卡：線索的第一句先用白話說出大概位置（例如「黑板正下方的牆上」「窗邊角落高處」），讓玩家知道往哪裡看；
    比喻只用來形容物品本身，不能讓人以為是另一種東西（例如面板不能說成「小門」、箱子不能說成「倉庫」）。
 1. 不要寫成直白的說明。用謎語、比喻、擬人或諧音描述目標物品，讓玩家先「猜出」是哪個東西；
    conditions_to_include 的每個條件（顏色、位置、用途、相對位置）都要能從謎面推出來，可以藏在比喻裡。
@@ -275,7 +278,7 @@ RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、
    比喻之後，提示要能把玩家帶回正確的物品。"""
 
 STYLES = {"plain": "直述", "riddle": "謎語"}
-REWRITE_WARNINGS = {"ANSWER_IN_CLUE", "DIRECTION_WORD"}  # 這些警告也會讓寫作退回一次
+REWRITE_WARNINGS = {"ANSWER_IN_CLUE", "DIRECTION_WORD", "VAGUE_HIDDEN_TARGET"}  # 這些警告也會讓寫作退回一次
 
 TRANSFORM_WORDS = {"identity": "整個值", "last_digit": "最後一個數字", "digits": "其中所有數字依序組合"}
 
@@ -422,6 +425,7 @@ def _writer_brief(scene: dict[str, Any], plan_levels: list[dict[str, Any]], step
             "conditions_to_include": conditions,
             "what_to_read": f"{answer_label(obj, plan['answer_field'])}的{TRANSFORM_WORDS.get(plan.get('transform', 'identity'), '值')}",
             "object_text_on_site": obj.get("text"), "actions": plan.get("actions"), "idea": plan.get("idea", ""),
+            "target_visibility": obj.get("visibility", "普通"), "target_region": obj.get("region", ""),
         })
         if style == "riddle":  # 編謎面用的素材（不含答案欄位）
             brief[-1]["appearance"] = {"color": obj.get("color"), "region": obj.get("region"),

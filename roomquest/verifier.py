@@ -36,6 +36,18 @@ LEVEL_FIELDS = {
     "answer_type": str, "answer": str, "answer_source": dict, "hints": list,
 }
 STEP_REF = re.compile(r"^\$step(\d+)$")
+# 答案在物品上有多容易看到（主持人確認）：不顯眼的目標，線索要直接說出位置，不能只靠比喻
+VISIBILITY = ("明顯", "普通", "不顯眼")
+_REGION = re.compile(r"^(.+?)(右上角|左上角|右下角|左下角|上方|下方|旁邊|旁|附近|角落|溝槽|外|上|下|內|裡)?$")
+
+
+def location_in_text(region: str, text: str) -> bool:
+    """線索有沒有說出位置：地標（例如「黑板」）與方位（例如「下方」）都要出現；「黑板正下方」也算。"""
+    m = _REGION.match(region.strip())
+    if not m:
+        return region in text
+    landmark, direction = m.group(1), m.group(2)
+    return landmark in text and (direction is None or direction in text)
 
 
 # ---- 報告格式 -------------------------------------------------------------
@@ -159,6 +171,8 @@ def check_scene(scene: Any, report: Report) -> dict[str, dict]:
         for name, kind in OBJECT_FIELDS.items():
             if not isinstance(obj.get(name), kind):
                 report.add("SCHEMA_ERROR", f"物品 {obj.get('id', index)} 的 {name} 缺少或型別錯誤（需要 {kind.__name__}）。")
+        if obj.get("visibility") not in (None, *VISIBILITY):
+            report.add("SCHEMA_ERROR", f"物品 {obj.get('id', index)} 的 visibility 只能是 {'、'.join(VISIBILITY)}。")
         obj_id = obj.get("id")
         if isinstance(obj_id, str):
             if obj_id in objects:
@@ -467,6 +481,10 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
                    f"{'（或答案所在的完整數值「' + raw + '」）' if raw and raw != answer else ''}，"
                    "提示要引導玩家去看，不要直接給答案。", step=step,
                    severity="error" if counting else "warning")
+    if target is not None and target.get("visibility") == "不顯眼" and target.get("region") \
+            and not location_in_text(target["region"], clue):
+        report.add("VAGUE_HIDDEN_TARGET", f"目標「不顯眼」（{target['name']}），線索卻沒有直接說出位置「{target['region']}」；"
+                   "小而不顯眼的東西只靠比喻，玩家會毫無頭緒。請在線索裡用白話寫出位置。", step=step, severity="warning")
     if target is not None:
         named = answer_in_name(target, source, answer)
         if named:

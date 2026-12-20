@@ -460,3 +460,11 @@ def test_writer_hints_must_be_plain_and_concrete():
     from roomquest.planner import RIDDLE_RULES, SYSTEM_WRITE
     assert "三層都用白話、不用比喻" in SYSTEM_WRITE and "日常名稱" in SYSTEM_WRITE
     assert "謎語只用在線索" in RIDDLE_RULES and "換一個角度暗示" not in RIDDLE_RULES
+
+
+def test_writer_sees_how_visible_the_target_is():
+    llm = ScriptedLLM(GOOD_PLAN, GOOD_TEXT)
+    generate(SCENE, llm, seed=1, style="riddle")
+    brief = json.loads(llm.calls[1]["user"].split("關卡計畫：\n", 1)[1])
+    assert {b["target_visibility"] for b in brief} <= {"明顯", "普通", "不顯眼"}
+    assert "不顯眼" in llm.calls[1]["system"]

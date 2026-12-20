@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .planner import PlannerError, call_with_retry, parse_json_reply
-from .verifier import RELATION_KEYS
+from .verifier import RELATION_KEYS, VISIBILITY
 
 VISION_MODEL = "groq:qwen/qwen3.8-27b"
 MAX_IMAGES_PER_CALL = 3            # Groq 視覺模型一次最多 3 張
@@ -126,6 +126,8 @@ SYSTEM_PARSE = """你是 RoomQuest 的場景盤點員。RoomQuest 是在真實�
 7. relations 只在同一組照片裡清楚看得到時填，type 只能是 on、in、under、next_to，object_name 寫另一個物品的 name。
 8. 不要記錄人臉、姓名、學號、手機號碼等個人資料；遇到就略過，並在 unsure 註明。
 9. seen_in 寫這個物品出現在哪幾張照片（用題目給的檔名）。
+   visibility 寫要讀或要數的東西有多容易看到：「明顯」（一眼就看到，例如門牌、整個箱子）、
+   「普通」（要走近看，例如公告上的字）、「不顯眼」（小標籤、小字、要靠近或放大才看得清楚）。
 10. 只輸出一個 JSON 物件，不要其他文字。
 
 輸出格式：
@@ -133,7 +135,8 @@ SYSTEM_PARSE = """你是 RoomQuest 的場景盤點員。RoomQuest 是在真實�
   "use": ["提醒擦桌椅"], "text": "照片中可讀的文字",
   "readings": [{"key": "extension", "value": "5036", "label": "公告最後括號裡的分機號碼"}],
   "relations": [{"type": "on", "object_name": "黑板"}],
-  "movable": false, "dynamic": false, "seen_in": ["03_board.jpg"], "unsure": "看不清楚、需要現場確認的地方，沒有就留空"}]}"""
+  "movable": false, "dynamic": false, "visibility": "普通", "seen_in": ["03_board.jpg"],
+  "unsure": "看不清楚、需要現場確認的地方，沒有就留空"}]}"""
 
 
 def _user_prompt(batch: list[tuple[str, str]], context: str, known: list[dict[str, Any]] | None = None) -> str:
@@ -250,6 +253,7 @@ def _clean_object(raw: Any, batch_files: list[str], index: int, issues: list[str
         "touchable": False,
         "movable": bool(raw.get("movable", False)),
         "dynamic": bool(raw.get("dynamic", False)),
+        **({"visibility": raw["visibility"]} if raw.get("visibility") in VISIBILITY else {}),
         "confirmed": False,
         "seen_in": seen,
         "unsure": unsure,
@@ -326,7 +330,7 @@ def merge_objects(found: list[dict[str, Any]], issues: list[str]) -> list[dict[s
         if obj["text"] is None:
             del obj["text"]
     ordered = ["id", "name", "category", "use", "color", "region", "count", "text", "attributes", "answer_labels",
-               "relations", "touchable", "movable", "dynamic", "confirmed", "seen_in", "unsure"]
+               "relations", "touchable", "movable", "dynamic", "visibility", "confirmed", "seen_in", "unsure"]
     return [{k: o[k] for k in ordered if k in o} for o in merged]
 
 

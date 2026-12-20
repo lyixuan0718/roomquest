@@ -346,3 +346,14 @@ def test_host_text_edits_and_feedback_rows(tmp_path):
     assert feedback_from_rows(rows) == {3: "提示 2 太直接"}
     path = log_review(tmp_path, "classroom-b0203", {"action": "reject", "feedback": {"3": "提示 2 太直接"}})
     assert json.loads(path.read_text(encoding="utf-8").splitlines()[0])["action"] == "reject"
+
+
+def test_visibility_is_kept_from_parse_and_checked_in_table():
+    small = dict(NOTICE, visibility="不顯眼")
+    odd = dict(BOARD, visibility="超大")
+    result, _ = run_fake({"objects": [small, odd]}, photos=PHOTOS[:1])
+    notice, board = result.scene["objects"]
+    assert notice["visibility"] == "不顯眼" and "visibility" not in board
+    rows = scene_to_rows(result.scene)
+    rows[1][COLUMNS.index("顯眼程度")] = "很小"
+    assert any("顯眼程度" in e for e in rows_to_scene(rows, result.scene)[1])

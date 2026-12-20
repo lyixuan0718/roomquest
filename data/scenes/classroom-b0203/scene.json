@@ -123,6 +123,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "普通",
       "confirmed": true,
       "answer_labels": {
         "attributes.extension": "公告最後括號裡的分機號碼"
@@ -148,6 +149,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "明顯",
       "confirmed": true,
       "answer_labels": {
         "attributes.vertical_vents": "箱子側面「直的」通風孔總數（上下兩排加起來）",
@@ -173,6 +175,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "普通",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "機器正面的品牌名稱",
@@ -198,6 +201,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "裝置正面的品牌字",
@@ -221,6 +225,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "明顯",
       "confirmed": true
     },
     {
@@ -246,6 +251,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.extension": "紙條最後「教具室 ext.」後面的分機號碼"
@@ -269,6 +275,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "明顯",
       "confirmed": true,
       "answer_labels": {
         "attributes.room": "門牌上的教室編號"
@@ -290,6 +297,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": true,
+      "visibility": "普通",
       "confirmed": true
     },
     {
@@ -310,6 +318,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "普通",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "投影機上的品牌字",
@@ -334,6 +343,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "普通",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "布幕盒右側的品牌字",
@@ -356,6 +366,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": true,
+      "visibility": "明顯",
       "confirmed": true
     },
     {
@@ -374,6 +385,7 @@
       "touchable": true,
       "movable": true,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true
     },
     {
@@ -392,6 +404,7 @@
       "touchable": true,
       "movable": true,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true
     },
     {
@@ -412,6 +425,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.labels": "網路孔上方標示的數字",
@@ -441,6 +455,7 @@
       "touchable": false,
       "movable": true,
       "dynamic": false,
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "滑鼠上的品牌字",
@@ -463,6 +478,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
+      "visibility": "明顯",
       "confirmed": false
     }
   ],
@@ -502,7 +518,8 @@
       "field": "count",
       "photo_reading": "5 扇",
       "host_confirmed": "尚未確認"
-    }
+    },
+    "2026-12-20 Claude 依照片估計每個物品答案的顯眼程度（visibility：明顯／普通／不顯眼），依據是玩家 B 的回饋「目標很小又用含糊的線索就毫無頭緒」；待主持人確認"
   ],
   "photo_visibility_note": "photos[].shows 列出在該照片中「答案看得清楚」的物品；遠端示範模式只能用這些物品出題。目前由開發者依照片判讀，待主持人確認。",
   "answer_labels_note": "objects[].answer_labels 是主持人寫的中文說明，AI 出題時用它描述要讀什麼，避免把英文欄位名稱誤譯（例如把 extension 翻成「副檔名」）。"

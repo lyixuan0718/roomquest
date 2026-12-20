@@ -2,7 +2,7 @@
   "game_id": "classroom-b0203-v1",
   "scene_id": "classroom-b0203",
   "title": "B0203 的四位數密碼",
-  "status": "測試中",
+  "status": "已驗證",
   "story": "B0203 教室裡藏著一組四位數密碼。只在黑板牆、窗邊角落、講桌和前門附近尋找；全程只需要用眼睛觀察，不要觸碰任何設備。",
   "levels": [
     {
@@ -101,5 +101,11 @@
     1,
     2,
     3
-  ]
+  ],
+  "verification": {
+    "plays_completed": 1,
+    "mode": "remote",
+    "log": "logs/plays/classroom-b0203-v1.jsonl",
+    "note": "2026-12-20 同學實際遊玩一場（遠端模式），完成三關；現場模式尚未實測"
+  }
 }

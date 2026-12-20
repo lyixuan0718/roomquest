@@ -86,3 +86,17 @@ def test_photo_marking_unknown_object():
     scene, game = load_b0203()
     scene["photos"][0]["shows"] = ["obj_99"]
     assert "UNKNOWN_OBJECT" in [i.code for i in verify(scene, game).errors]
+
+
+def test_verified_games_have_a_completed_play_log():
+    """AGENTS 規則 6：標成「已驗證」的遊戲，logs/plays/ 裡要有完成的遊玩紀錄。"""
+    import json
+    root = Path(__file__).resolve().parents[1]
+    for game_path in (root / "data" / "scenes").glob("*/game.json"):
+        game = json.loads(game_path.read_text(encoding="utf-8"))
+        if game.get("status") != "已驗證":
+            continue
+        log = root / "logs" / "plays" / f"{game['game_id']}.jsonl"
+        assert log.exists(), f"{game_path} 標成已驗證，但沒有 {log.name}"
+        events = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        assert any(e.get("event") == "complete" for e in events), f"{log.name} 沒有完成的遊玩"

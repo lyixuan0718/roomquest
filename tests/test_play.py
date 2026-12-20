@@ -140,3 +140,19 @@ def test_only_photos_folder_is_served():
     paths = [Path(p) for p in media_paths(B0203 / "scene.json")]
     assert paths == [(B0203 / "photos").resolve()]
     assert not any((B0203 / "game.json").resolve().is_relative_to(p) for p in paths)
+
+
+
+def test_every_level_shows_a_plain_input_instruction():
+    """2026-12-20：玩家不知道要輸入整個號碼還是最後一位；程式固定顯示白話的輸入說明，而且不含答案。"""
+    from roomquest.play import load_approved_game, new_state, view
+    root = Path(__file__).resolve().parents[1] / "data" / "scenes" / "classroom-b0203"
+    game = load_approved_game(root / "scene.json", root / "game.json")
+    texts = [game["_input_hints"][lv["step"]] for lv in game["levels"]]
+    assert texts[0] == "答案是 1 位數字：找到的號碼或數字的最後一位。"
+    assert texts[1] == "答案是一個數字：數一數總共有幾個。"
+    state = new_state("remote")
+    v = view(game, state)
+    assert v["input_hint"] == texts[0]
+    for lv, text in zip(game["levels"], texts):
+        assert lv["answer"] not in text

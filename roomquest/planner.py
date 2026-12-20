@@ -244,7 +244,10 @@ SYSTEM_WRITE = """你是 RoomQuest 的線索作家。關卡計畫已經通過程
    阿拉伯數字、中文數字、「兩」「雙」都不行，也不要用數量描述物品（例如不要寫「四鍵」「兩個按鈕」）。
 5. 外觀只能用計畫裡給的資訊（顏色、位置、用途、appearance）；資料沒寫的形狀、材質、大小不要自己補（例如不要說它是圓的）。
    位置不要用左、右（玩家站的方向不同就會相反）；條件裡寫了左右，請改成「旁邊」「上方」「之間」或靠近哪個固定的東西。
-6. 3 層提示由模糊到明確；第 3 層可以直接說出物品名稱和要讀的位置，但仍不寫出答案。
+6. 3 層提示一層比一層具體，而且三層都用白話、不用比喻：第 1 層說大概在哪一區（例如「教室前面、黑板附近」）；
+   第 2 層說明確位置與外觀（顏色、旁邊有什麼）；第 3 層用一般人會說的日常名稱說出物品，並說要讀或要數什麼（仍不寫答案）。
+   不要用一般人不懂的專有名詞（例如「網路孔面板」要說成「牆上插網路線的小面板」）。最後還有一張照片提示由程式附上。
+   畫面上也會由程式另外顯示一行「要輸入什麼」，線索與提示不能和它矛盾。
    線索與提示都不可以出現程式用語（例如英文欄位名稱、obj_01、「欄位」「屬性」）；what_to_read 說明的就是玩家在現場要讀的東西。
 7. 使用台灣習慣的繁體中文；每條線索 60 字以內，口吻符合遊戲主題。
 8. 只輸出一個 JSON 物件，不要其他文字。
@@ -258,13 +261,13 @@ SYSTEM_BASELINE = """你是解謎遊戲設計師。根據教室的場景資料�
 {"title": "...", "story": "...", "levels": [{"step": 1, "clue": "...", "references": [{"object_id": "obj_01", "constraints": {"color": "...", "region": "..."}}], "actions": ["observe", "read"], "answer_type": "number", "answer": "...", "answer_source": {"object_id": "obj_01", "field": "attributes.xxx", "transform": "identity 或 last_digit 或 digits"}, "hints": ["...", "...", "..."]}], "final_code": "...", "final_code_from": [1, 2, 3]}
 constraints 可用的欄位：category、color、region、use、count、text、attributes.*，以及關係 on、in、under、next_to（值為物品 id）。"""
 
-RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、7 條；第 4、5 條照樣遵守）
+RIDDLE_RULES = """線索風格：謎語（以下規則優先於上面的第 1、3、7 條；第 4、5、6 條照樣遵守）
 1. 不要寫成直白的說明。用謎語、比喻、擬人或諧音描述目標物品，讓玩家先「猜出」是哪個東西；
    conditions_to_include 的每個條件（顏色、位置、用途、相對位置）都要能從謎面推出來，可以藏在比喻裡。
    appearance 是物品的其他外觀與用途，可以拿來編謎面。
 2. 謎語只用來找物品。要讀或要數什麼仍然要說清楚（例如「數數看共有幾個」「牠額頭上的號碼」），答案本身不能變成猜謎。
 3. 諧音只能用在線索文字裡，答案不能依賴諧音。
-4. 第 1 層提示換一個角度暗示；第 2 層直接說位置與顏色；第 3 層說出物品名稱與要讀或要數的東西（仍不寫答案）。
+4. 謎語只用在線索。3 層提示照上面第 6 條，全部用白話、一層比一層具體，不要再用比喻。
 5. 每條線索 80 字以內，讀起來要像一道謎題，而不是說明書。
 6. 比喻不能借用現場可能真的存在、會被誤認的東西。例如開關的「鍵」不要說成「鑰匙」，玩家會真的去找鑰匙；
    比喻之後，提示要能把玩家帶回正確的物品。"""
@@ -352,6 +355,21 @@ def _plan_levels(plan: dict[str, Any]) -> list[dict[str, Any]]:
     return [lv if isinstance(lv, dict) else {} for lv in levels]
 
 
+def hint_photo(scene: dict[str, Any], obj_id: str | None) -> str | None:
+    """最後一層提示的照片：看得到這個物品的場景照片裡，同時入鏡物品最少（最聚焦）的那張。
+    路徑相對於 generated/ 資料夾。AI 出題原本沒有照片提示，2026-12-20 遊玩時玩家用完文字提示仍找不到。"""
+    obj = next((o for o in scene.get("objects", []) if o["id"] == obj_id), None)
+    if obj is None:
+        return None
+    seen = set(obj.get("seen_in") or [])
+    photos = [p for p in scene.get("photos", [])
+              if obj_id in (p.get("shows") or []) or Path(p["file"]).name in seen]
+    if not photos:
+        return None
+    best = min(photos, key=lambda p: (len(p.get("shows") or []) or 99, p["file"]))
+    return f"../{best['file']}"
+
+
 def build_game(scene: dict[str, Any], plan_levels: list[dict[str, Any]],
                texts: dict[int, dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
     """把計畫與文字組成 game.json；答案由程式依 answer_source 從場景資料計算。"""
@@ -365,6 +383,7 @@ def build_game(scene: dict[str, Any], plan_levels: list[dict[str, Any]],
         answer = (apply_transform(raw, source["transform"]) if raw is not None else None) or ""
         actions = plan.get("actions") if isinstance(plan.get("actions"), list) else ["observe"]
         text = texts.get(step, {})
+        photo = hint_photo(scene, obj_id)
         levels.append({
             "step": step,
             "clue": text.get("clue", PLACEHOLDER),
@@ -374,6 +393,7 @@ def build_game(scene: dict[str, Any], plan_levels: list[dict[str, Any]],
             "answer": answer,
             "answer_source": source,
             "hints": text.get("hints", [PLACEHOLDER]),
+            **({"hint_image": photo} if photo else {}),
         })
     return {
         "game_id": meta["game_id"], "scene_id": scene["scene_id"],

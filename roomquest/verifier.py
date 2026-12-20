@@ -399,6 +399,23 @@ def answer_in_name(obj: dict, source: dict, answer: str) -> list[str]:
            ([str(n)] if re.search(rf"(?<!\d){n}(?!\d)", obj.get("name", "")) else [])
 
 
+def input_instruction(level: dict, obj: dict | None) -> str:
+    """每關固定顯示的白話輸入說明，由程式依答案來源產生：不經過 AI，也不提物品名稱。
+    2026-12-20 遊玩發現玩家常不知道「要輸入什麼」（整個號碼還是最後一位），所以不再交給線索去說。"""
+    source = level.get("answer_source") or {}
+    answer = str(level.get("answer", ""))
+    transform = source.get("transform", "identity")
+    if not answer.isdigit():
+        return f"答案是一段文字（{len(answer)} 個字），照物品上寫的輸入。"
+    if transform == "last_digit":
+        return "答案是 1 位數字：找到的號碼或數字的最後一位。"
+    if transform == "digits":
+        return f"答案是 {len(answer)} 位數字：把找到的所有數字，依照順序連在一起輸入（英文字母不用輸入）。"
+    if is_count_answer(obj, source):
+        return "答案是一個數字：數一數總共有幾個。"
+    return f"答案是 {len(answer)} 位數字：把找到的數字完整輸入。"
+
+
 def check_wording(level: dict, step: int, objects: dict[str, dict], report: Report) -> None:
     clue = level["clue"]
     for ref in level["references"]:

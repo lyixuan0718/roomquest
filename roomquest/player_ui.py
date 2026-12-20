@@ -17,6 +17,8 @@ def _render(game: dict, state: dict, feedback: str = ""):
     if v["phase"] == "level":
         progress = f"**第 {v['step']} / {v['total']} 關**｜已取得：{collected}"
         clue = f"### 線索\n\n{v['clue']}"
+        if v.get("input_hint"):
+            clue += f"\n\n> **要輸入：** {v['input_hint']}"
     elif v["phase"] == "final":
         progress = f"**最後一步**｜已取得：{collected}"
         clue = f"### 最終密碼\n\n{v['clue']}"

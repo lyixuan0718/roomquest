@@ -204,6 +204,8 @@ def make_scene_copy(tmp_path):
     scene_dir = tmp_path / "classroom-b0203"
     scene_dir.mkdir()
     (scene_dir / "scene.json").write_text((B0203_DIR / "scene.json").read_text(encoding="utf-8"), encoding="utf-8")
+    import shutil
+    shutil.copytree(B0203_DIR / "photos", scene_dir / "photos")   # AI 出的題也有照片提示
     return scene_dir
 
 
@@ -437,3 +439,24 @@ def test_left_right_in_hints_triggers_one_rewrite():
     result = generate(SCENE, llm, seed=1)
     assert result.write_revisions == 1 and "DIRECTION_WORD" in llm.calls[2]["user"]
     assert "DIRECTION_WORD" not in [i.code for i in result.report.warnings]
+
+
+
+# ---- 2026-12-20 遊玩後的改進 ----------------------------------------------------
+def test_ai_games_get_a_focused_hint_photo(tmp_path):
+    from roomquest.planner import hint_photo
+    scene_dir = make_scene_copy(tmp_path)
+    result = run_once(SCENE, ScriptedLLM(GOOD_PLAN, GOOD_TEXT), "pipeline")
+    photos = [lv.get("hint_image") for lv in result.game["levels"]]
+    assert all(p and p.startswith("../photos/") for p in photos)
+    # 公告出現在 03（公告、鐵箱兩個物品）；網路孔面板只出現在 11（單一物品）
+    assert hint_photo(SCENE, "obj_14").endswith("11_network_panel_below_board.jpg") or "11_" in hint_photo(SCENE, "obj_14")
+    game_path, _ = save_outputs(result, scene_dir, tmp_path / "logs")
+    game = load_approved_game(scene_dir / "scene.json", game_path, allow_unapproved=True)
+    assert len(game["_hint_images"]) == 3
+
+
+def test_writer_hints_must_be_plain_and_concrete():
+    from roomquest.planner import RIDDLE_RULES, SYSTEM_WRITE
+    assert "三層都用白話、不用比喻" in SYSTEM_WRITE and "日常名稱" in SYSTEM_WRITE
+    assert "謎語只用在線索" in RIDDLE_RULES and "換一個角度暗示" not in RIDDLE_RULES

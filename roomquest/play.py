@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .normalize import answers_match
-from .verifier import load_json, verify
+from .verifier import input_instruction, load_json, verify
 
 MODES = ("onsite", "remote")
 
@@ -58,6 +58,9 @@ def load_approved_game(scene_path: str | Path, game_path: str | Path,
                 raise GameNotApproved(f"第 {level['step']} 關的提示照片不存在：{path}")
             images[level["step"]] = str(path)
     game["_hint_images"] = images  # 絕對路徑，只在伺服器端使用
+    objects = {o["id"]: o for o in scene["objects"]}
+    game["_input_hints"] = {lv["step"]: input_instruction(lv, objects.get((lv.get("answer_source") or {}).get("object_id")))
+                            for lv in game["levels"]}
     return game
 
 
@@ -109,6 +112,7 @@ def view(game: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
         text_hints = level["hints"]
         shown_image = state["hints"] > len(text_hints)
         return {**base, "step": level["step"], "clue": level["clue"],
+                "input_hint": game.get("_input_hints", {}).get(level["step"], ""),
                 "hints": text_hints[: state["hints"]],
                 "hint_image": game["_hint_images"].get(level["step"]) if shown_image else None,
                 "hints_left": total_hints(game, state["index"]) - state["hints"],

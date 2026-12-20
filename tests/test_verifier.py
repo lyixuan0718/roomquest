@@ -211,3 +211,15 @@ def test_hidden_target_needs_a_plain_location():
     new = load_json(SCENE_DIR.parent / "classroom-b0203" / "generated" / "classroom-b0203-gen-20261220-075107.json")
     assert ("VAGUE_HIDDEN_TARGET", 1) in [(i.code, i.step) for i in verify(b0203, old, remote=True).warnings]
     assert "VAGUE_HIDDEN_TARGET" not in [i.code for i in verify(b0203, new, remote=True).issues]
+
+
+def test_every_clue_states_where_to_look():
+    """主持人：玩家可能不知道「投影布幕盒」是什麼，也不知道它會在黑板上方。"""
+    from roomquest.verifier import location_in_text
+    assert location_in_text("黑板右上角", "黑板上唯一一張粉紅色的紙")   # 不能用左右，只要求地標
+    assert location_in_text("前門外", "站在入口外的深灰色牌子")
+    assert location_in_text("黑板牆", "黑板上寫著的字")
+    b0203 = load_json(SCENE_DIR.parent / "classroom-b0203" / "scene.json")
+    old = load_json(SCENE_DIR.parent / "classroom-b0203" / "generated" / "classroom-b0203-gen-20261220-032922.json")
+    warned = [(i.code, i.step) for i in verify(b0203, old, remote=True).warnings]
+    assert ("CLUE_NO_LOCATION", 2) in warned and ("CLUE_NO_LOCATION", 1) not in warned  # 第 1 關已報 VAGUE_HIDDEN_TARGET

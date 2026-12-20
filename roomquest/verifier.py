@@ -41,13 +41,19 @@ VISIBILITY = ("明顯", "普通", "不顯眼")
 _REGION = re.compile(r"^(.+?)(右上角|左上角|右下角|左下角|上方|下方|旁邊|旁|附近|角落|溝槽|外|上|下|內|裡)?$")
 
 
+_LANDMARK_SYNONYMS = {"前門": ("入口", "門口"), "窗邊": ("窗戶旁", "窗旁", "窗戶邊"), "講桌": ("講台",)}
+
+
 def location_in_text(region: str, text: str) -> bool:
     """線索有沒有說出位置：地標（例如「黑板」）與方位（例如「下方」）都要出現；「黑板正下方」也算。"""
     m = _REGION.match(region.strip())
     if not m:
         return region in text
     landmark, direction = m.group(1), m.group(2)
-    return landmark in text and (direction is None or direction in text)
+    names = {landmark, landmark.removesuffix("牆"), *_LANDMARK_SYNONYMS.get(landmark, ())}
+    if direction and ("左" in direction or "右" in direction):
+        direction = None  # 線索不能用左右（DIRECTION_WORD），只要求地標
+    return any(n and n in text for n in names) and (direction is None or direction in text)
 
 
 # ---- 報告格式 -------------------------------------------------------------
@@ -485,6 +491,10 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
             and not location_in_text(target["region"], clue):
         report.add("VAGUE_HIDDEN_TARGET", f"目標「不顯眼」（{target['name']}），線索卻沒有直接說出位置「{target['region']}」；"
                    "小而不顯眼的東西只靠比喻，玩家會毫無頭緒。請在線索裡用白話寫出位置。", step=step, severity="warning")
+    elif target is not None and target.get("region") and not location_in_text(target["region"], clue):
+        report.add("CLUE_NO_LOCATION", f"線索沒有說出「{target['name']}」的位置「{target['region']}」。"
+                   "第一次來的玩家可能不認識這種東西，也不知道它通常在哪裡；請在線索裡用白話寫出位置。",
+                   step=step, severity="warning")
     if target is not None:
         named = answer_in_name(target, source, answer)
         if named:

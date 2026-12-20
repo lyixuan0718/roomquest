@@ -170,7 +170,8 @@ Colab：`notebooks/RoomQuest_03_photo_parser.ipynb`。
 | `NAME_LEAK` | warning | 線索直接寫出物品名稱或類別 |
 | `ANSWER_IN_CLUE` | warning／error | 線索或提示寫出答案（也包括前兩層提示寫出答案所在的完整數值，例如答案取最後一位時寫出「B0203」）；也會找中文數字與量詞（答案 2 時的「兩個」「雙」）。**數數量的關卡**是 error |
 | `REPEATED_OBJECT` | error | 兩關用了同一個物品 |
-| `VAGUE_HIDDEN_TARGET` | warning | 目標「不顯眼」（小標籤、小字），線索卻沒有用白話說出位置（出題時會退回重寫一次） |
+| `VAGUE_HIDDEN_TARGET` | warning | 目標「不顯眼」（第一次來的人難找到或不認得），線索卻沒有用白話說出位置（出題時會退回重寫一次） |
+| `CLUE_NO_LOCATION` | warning | 其他關卡的線索沒有說出目標的位置；玩家可能不認得這種東西、也不知道它通常在哪（出題時會退回重寫一次） |
 | `DIRECTION_WORD` | warning | 線索或提示用了左、右；玩家站的方向不同就會相反（出題時會退回重寫一次） |
 | `ANSWER_IN_NAME` | error | 數數量的關卡，物品名稱已經說出答案（數「雙聯開關」有幾個按鈕）；出題候選也會先排除 |
 

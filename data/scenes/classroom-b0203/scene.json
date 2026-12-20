@@ -175,7 +175,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "visibility": "普通",
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "機器正面的品牌名稱",
@@ -343,7 +343,7 @@
       "touchable": false,
       "movable": false,
       "dynamic": false,
-      "visibility": "普通",
+      "visibility": "不顯眼",
       "confirmed": true,
       "answer_labels": {
         "attributes.brand": "布幕盒右側的品牌字",
@@ -519,7 +519,7 @@
       "photo_reading": "5 扇",
       "host_confirmed": "尚未確認"
     },
-    "2026-12-20 Claude 依照片估計每個物品答案的顯眼程度（visibility：明顯／普通／不顯眼），依據是玩家 B 的回饋「目標很小又用含糊的線索就毫無頭緒」；待主持人確認"
+    "2026-12-20 Claude 依照片估計每個物品的顯眼程度（visibility：明顯／普通／不顯眼），依據是玩家 B 的回饋「目標很小又用含糊的線索就毫無頭緒」。主持人指出估計時預設玩家認得物品、知道它通常在哪，標準改為「第一次來、叫不出名字的人能不能找到」，板擦機與投影布幕盒改為不顯眼；待主持人確認"
   ],
   "photo_visibility_note": "photos[].shows 列出在該照片中「答案看得清楚」的物品；遠端示範模式只能用這些物品出題。目前由開發者依照片判讀，待主持人確認。",
   "answer_labels_note": "objects[].answer_labels 是主持人寫的中文說明，AI 出題時用它描述要讀什麼，避免把英文欄位名稱誤譯（例如把 extension 翻成「副檔名」）。"

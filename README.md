@@ -166,7 +166,7 @@ Colab：`notebooks/RoomQuest_03_photo_parser.ipynb`。
 | `REMOTE_NOT_VISIBLE` | error | 只在遠端示範模式檢查：答案所在的物品在場景照片裡看不清楚 |
 | `MOVABLE_OBJECT` | warning | 物品可能被移動，開場前確認 |
 | `NAME_LEAK` | warning | 線索直接寫出物品名稱或類別 |
-| `ANSWER_IN_CLUE` | warning／error | 線索寫出答案；也會找中文數字與量詞（答案 2 時的「兩個」「雙」）。**數數量的關卡**在線索或任何一層提示說出數量就是 error |
+| `ANSWER_IN_CLUE` | warning／error | 線索或提示寫出答案（也包括前兩層提示寫出答案所在的完整數值，例如答案取最後一位時寫出「B0203」）；也會找中文數字與量詞（答案 2 時的「兩個」「雙」）。**數數量的關卡**是 error |
 | `REPEATED_OBJECT` | error | 兩關用了同一個物品 |
 | `DIRECTION_WORD` | warning | 線索或提示用了左、右；玩家站的方向不同就會相反（出題時會退回重寫一次） |
 | `ANSWER_IN_NAME` | error | 數數量的關卡，物品名稱已經說出答案（數「雙聯開關」有幾個按鈕）；出題候選也會先排除 |

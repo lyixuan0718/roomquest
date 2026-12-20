@@ -190,3 +190,11 @@ def test_same_object_in_two_levels_is_an_error():
     game = copy.deepcopy(GAME)
     game["levels"][1]["answer_source"] = dict(game["levels"][0]["answer_source"])
     assert "REPEATED_OBJECT" in [i.code for i in verify(SCENE, game).errors]
+
+
+def test_hint_that_writes_the_answer_is_flagged():
+    b0203 = load_json(SCENE_DIR.parent / "classroom-b0203" / "scene.json")
+    game = copy.deepcopy(load_json(SCENE_DIR.parent / "classroom-b0203" / "game.json"))
+    game["levels"][2]["hints"][1] = "在前門外，深灰色的門牌上寫有 B0203 的字樣。"   # 答案是 3（最後一位）
+    codes = [(i.code, i.step) for i in verify(b0203, game).warnings]
+    assert ("ANSWER_IN_CLUE", 3) in codes

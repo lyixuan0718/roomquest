@@ -437,6 +437,19 @@ def check_wording(level: dict, step: int, objects: dict[str, dict], report: Repo
                        f"答案是 {answer}，但{places}，玩家不用數就知道答案。" if counting
                        else f"線索或提示裡用數量寫出了答案 {answer}（{places}），請確認不是洩題。",
                        step=step, severity="error" if counting else "warning")
+    # 提示裡寫出答案：例如答案 0203，第 2 層提示寫「門牌上寫有 B0203」（1 位數的答案太常見，只看上面的量詞規則）
+    leaks = [i for i, h in enumerate(hints, 1)
+             if len(answer) >= 2 and re.search(rf"(?<!\d){re.escape(answer)}(?!\d)", h)]
+    raw = get_field(target, source.get("field", "")) if target is not None else None
+    raw = str(raw).strip() if raw is not None and not isinstance(raw, bool) else ""
+    if raw and raw != answer and len(raw) >= 2:
+        # 答案取最後一位或數字時，前兩層提示直接寫出完整數值，等於把答案告訴玩家
+        leaks += [i for i, h in enumerate(hints[:2], 1) if raw in h and i not in leaks]
+    if leaks and not (answer and answer in clue):
+        report.add("ANSWER_IN_CLUE", f"第 {'、'.join(map(str, sorted(leaks)))} 層提示寫出了答案"
+                   f"{'（或答案所在的完整數值「' + raw + '」）' if raw and raw != answer else ''}，"
+                   "提示要引導玩家去看，不要直接給答案。", step=step,
+                   severity="error" if counting else "warning")
     if target is not None:
         named = answer_in_name(target, source, answer)
         if named:

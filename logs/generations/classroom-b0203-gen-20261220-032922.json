@@ -1,0 +1,146 @@
+{
+  "summary": {
+    "mode": "host_write",
+    "passed": true,
+    "api_calls": 1,
+    "plan_revisions": 0,
+    "write_revisions": 0,
+    "first_plan_error_codes": [],
+    "final_error_codes": [],
+    "final_warning_codes": [],
+    "error": null,
+    "seconds": 1.8
+  },
+  "game": {
+    "game_id": "classroom-b0203-gen-20261220-032922",
+    "scene_id": "classroom-b0203",
+    "title": "偵探教室謎案",
+    "status": "測試中",
+    "approval": "待主持人核准",
+    "story": "偵探小隊被召喚至舊教室，所有線索隱於牆面與門口，僅能觀察、閱讀，切勿觸碰設備。",
+    "levels": [
+      {
+        "step": 1,
+        "clue": "黑板腳下的米色小門，常為訊息入口，抬頭看它肩上的數字尾巴。",
+        "references": [
+          {
+            "object_id": "obj_14",
+            "constraints": {
+              "color": "米色",
+              "region": "黑板下方"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "3",
+        "answer_source": {
+          "object_id": "obj_14",
+          "field": "attributes.labels",
+          "transform": "last_digit"
+        },
+        "hints": [
+          "它不像書本，卻藏著看不見的線路。",
+          "在黑板的下方，米色的面板正對你。",
+          "這是網路孔面板，讀取上方標示的最後一位數字。"
+        ]
+      },
+      {
+        "step": 2,
+        "clue": "窗邊的雪白守護者，側臉排列整齊的竪條，請算出它們的總數。",
+        "references": [
+          {
+            "object_id": "obj_02",
+            "constraints": {
+              "color": "白色",
+              "region": "窗邊角落"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "count"
+        ],
+        "answer_type": "number",
+        "answer": "16",
+        "answer_source": {
+          "object_id": "obj_02",
+          "field": "attributes.vertical_vents",
+          "transform": "identity"
+        },
+        "hints": [
+          "它如沉默的白色守護者，側面長滿直條的呼吸口。",
+          "在窗邊角落，白色的金屬收納設備側面有上下兩排直的通風孔。",
+          "白色壁掛鐵箱，請數側面所有直的通風孔總數。"
+        ]
+      },
+      {
+        "step": 3,
+        "clue": "前門外的深灰牌子，寫著教室的代號，將上面的數字串起成一條線。",
+        "references": [
+          {
+            "object_id": "obj_07",
+            "constraints": {
+              "color": "深灰色",
+              "region": "前門外"
+            }
+          }
+        ],
+        "actions": [
+          "observe",
+          "read"
+        ],
+        "answer_type": "number",
+        "answer": "0203",
+        "answer_source": {
+          "object_id": "obj_07",
+          "field": "attributes.room",
+          "transform": "digits"
+        },
+        "hints": [
+          "它像門的名牌，指向裡面的課堂。",
+          "在前門外，深灰色的門牌上寫有 B0203 的字樣。",
+          "這是前門外的門牌，讀取上面的教室編號所有數字並依序組合。"
+        ]
+      }
+    ],
+    "final_code": "3160203",
+    "final_code_from": [
+      1,
+      2,
+      3
+    ],
+    "generated_by": {
+      "mode": "pipeline",
+      "model": "groq:openai/gpt-oss-120b",
+      "created": "2026-12-20T03:29:22+0000",
+      "theme": "偵探",
+      "remote_ready": true,
+      "style": "riddle",
+      "seed": 693697,
+      "revised_from": "classroom-b0203-gen-20261220-032654",
+      "host_feedback": {
+        "2": "提示2 儲物箱 不太正確"
+      },
+      "revision": "write"
+    }
+  },
+  "report": {
+    "passed": true,
+    "failed_steps": [],
+    "issues": []
+  },
+  "trace": [
+    {
+      "stage": "host_write",
+      "attempt": 1,
+      "temperature": 0.7,
+      "user_prompt": "遊戲主題：偵探\n遊戲範圍：黑板牆、窗邊角落、講桌、前門外（教室後半部不在遊戲範圍）\n關卡計畫：\n[\n {\n  \"step\": 2,\n  \"target_name_do_not_write\": \"白色壁掛鐵箱\",\n  \"target_category_do_not_write\": \"鐵箱\",\n  \"conditions_to_include\": {\n   \"color\": \"白色\",\n   \"region\": \"窗邊角落\"\n  },\n  \"what_to_read\": \"箱子側面「直的」通風孔總數（上下兩排加起來）的整個值\",\n  \"object_text_on_site\": null,\n  \"actions\": [\n   \"observe\",\n   \"count\"\n  ],\n  \"idea\": \"\",\n  \"appearance\": {\n   \"color\": \"白色\",\n   \"region\": \"窗邊角落\",\n   \"use\": [\n    \"收納設備\"\n   ],\n   \"movable\": false\n  }\n }\n]\n\n上一版的文字：\n{\"2\": {\"clue\": \"窗邊的白色鐵箱，側身長滿直條的呼吸口，數一數它們的總和。\", \"hints\": [\"它像個沉默的儲物箱，卻在側面長出許多小管。\", \"在窗邊角落，白色的鐵箱側面有上下兩排直的通風孔。\", \"這是白色壁掛鐵箱，請數出側面所有直的通風孔總數。\"]}}\n\n主持人看過之後的意見（請依意見重寫這幾關的線索與 3 層提示）：\n- 第 2 關：提示2 儲物箱 不太正確",
+      "reply": "{\n  \"title\": \"偵探教室\",\n  \"story\": \"偵探們，教室裡隱藏著關鍵線索，只需觀察，不要觸碰任何設備。依照提示找出答案吧。\",\n  \"levels\": [\n    {\n      \"step\": 2,\n      \"clue\": \"窗邊的雪白守護者，側臉排列整齊的竪條，請算出它們的總數。\",\n      \"hints\": [\n        \"它如沉默的白色守護者，側面長滿直條的呼吸口。\",\n        \"在窗邊角落，白色的金屬收納設備側面有上下兩排直的通風孔。\",\n        \"白色壁掛鐵箱，請數側面所有直的通風孔總數。\"\n      ]\n    }\n  ]\n}",
+      "parsed": true
+    }
+  ]
+}

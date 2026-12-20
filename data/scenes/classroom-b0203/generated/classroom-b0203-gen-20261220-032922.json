@@ -1,0 +1,120 @@
+{
+  "game_id": "classroom-b0203-gen-20261220-032922",
+  "scene_id": "classroom-b0203",
+  "title": "偵探教室謎案",
+  "status": "測試中",
+  "approval": "已核准",
+  "story": "偵探小隊被召喚至舊教室，所有線索隱於牆面與門口，僅能觀察、閱讀，切勿觸碰設備。",
+  "levels": [
+    {
+      "step": 1,
+      "clue": "黑板腳下的米色小門，常為訊息入口，抬頭看它肩上的數字尾巴。",
+      "references": [
+        {
+          "object_id": "obj_14",
+          "constraints": {
+            "color": "米色",
+            "region": "黑板下方"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "3",
+      "answer_source": {
+        "object_id": "obj_14",
+        "field": "attributes.labels",
+        "transform": "last_digit"
+      },
+      "hints": [
+        "它不像書本，卻藏著看不見的線路。",
+        "在黑板的下方，米色的面板正對你。",
+        "這是網路孔面板，讀取上方標示的最後一位數字。"
+      ]
+    },
+    {
+      "step": 2,
+      "clue": "窗邊的雪白守護者，側臉排列整齊的竪條，請算出它們的總數。",
+      "references": [
+        {
+          "object_id": "obj_02",
+          "constraints": {
+            "color": "白色",
+            "region": "窗邊角落"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "count"
+      ],
+      "answer_type": "number",
+      "answer": "16",
+      "answer_source": {
+        "object_id": "obj_02",
+        "field": "attributes.vertical_vents",
+        "transform": "identity"
+      },
+      "hints": [
+        "它如沉默的白色守護者，側面長滿直條的呼吸口。",
+        "在窗邊角落，白色的金屬收納設備側面有上下兩排直的通風孔。",
+        "白色壁掛鐵箱，請數側面所有直的通風孔總數。"
+      ]
+    },
+    {
+      "step": 3,
+      "clue": "前門外的深灰牌子，寫著教室的代號，將上面的數字串起成一條線。",
+      "references": [
+        {
+          "object_id": "obj_07",
+          "constraints": {
+            "color": "深灰色",
+            "region": "前門外"
+          }
+        }
+      ],
+      "actions": [
+        "observe",
+        "read"
+      ],
+      "answer_type": "number",
+      "answer": "0203",
+      "answer_source": {
+        "object_id": "obj_07",
+        "field": "attributes.room",
+        "transform": "digits"
+      },
+      "hints": [
+        "它像門的名牌，指向裡面的課堂。",
+        "在前門外，深灰色的門牌上寫有 B0203 的字樣。",
+        "這是前門外的門牌，讀取上面的教室編號所有數字並依序組合。"
+      ]
+    }
+  ],
+  "final_code": "3160203",
+  "final_code_from": [
+    1,
+    2,
+    3
+  ],
+  "generated_by": {
+    "mode": "pipeline",
+    "model": "groq:openai/gpt-oss-120b",
+    "created": "2026-12-20T03:29:22+0000",
+    "theme": "偵探",
+    "remote_ready": true,
+    "style": "riddle",
+    "seed": 693697,
+    "revised_from": "classroom-b0203-gen-20261220-032654",
+    "host_feedback": {
+      "2": "提示2 儲物箱 不太正確"
+    },
+    "revision": "write"
+  },
+  "approved_by": "李怡萱",
+  "approved_at": "2026-12-20T03:32:53+0000",
+  "note": "依 logs/generations 的生成紀錄與 logs/reviews 的核准紀錄還原；原檔核准後只存在 Colab。已知問題：第 3 關第 2 層提示寫出 B0203（2026-12-20 遊玩後才發現，為保持兩位玩家玩同一份而未修改）。"
+}

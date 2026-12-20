@@ -264,7 +264,17 @@ def save_scene(scene: dict[str, Any], photo_paths: list[str | Path], scenes_root
 
 
 # ---- 主持人審題 ---------------------------------------------------------------
-LEVEL_COLUMNS = ["關", "線索", "提示 1", "提示 2", "提示 3", "答案", "物品", "主持人意見"]
+# 「主持人意見」放在第 2 欄：表格很寬時也看得到，不用往右捲
+LEVEL_COLUMNS = ["關", "主持人意見", "線索", "提示 1", "提示 2", "提示 3", "答案", "物品"]
+_L = {name: i for i, name in enumerate(LEVEL_COLUMNS)}
+
+
+def _lv(row: list[Any], name: str) -> Any:
+    i = _L[name]
+    value = row[i] if len(row) > i else None
+    if value is None or (isinstance(value, float) and value != value) or str(value).strip().lower() == "nan":
+        return ""
+    return value
 
 
 def game_to_rows(game: dict[str, Any], scene: dict[str, Any]) -> list[list[Any]]:
@@ -273,8 +283,9 @@ def game_to_rows(game: dict[str, Any], scene: dict[str, Any]) -> list[list[Any]]
     for lv in game.get("levels", []):
         hints = list(lv.get("hints", [])) + ["", "", ""]
         obj_id = (lv.get("references") or [{}])[0].get("object_id", "")
-        rows.append([lv["step"], lv["clue"], hints[0], hints[1], hints[2], lv["answer"],
-                     f"{names.get(obj_id, '?')}（{obj_id}）", ""])
+        cells = {"關": lv["step"], "主持人意見": "", "線索": lv["clue"], "提示 1": hints[0], "提示 2": hints[1],
+                 "提示 3": hints[2], "答案": lv["answer"], "物品": f"{names.get(obj_id, '?')}（{obj_id}）"}
+        rows.append([cells[c] for c in LEVEL_COLUMNS])
     return rows
 
 
@@ -282,13 +293,13 @@ def apply_text_edits(game: dict[str, Any], rows: list[list[Any]]) -> tuple[dict[
     """把主持人在表格裡直接改的線索、提示寫回遊戲。答案與物品不能在這裡改（要改請用「換題」）。"""
     edited = copy.deepcopy(game)
     changes = []
-    by_step = {int(r[0]): r for r in rows if r and str(r[0]).strip().isdigit()}
+    by_step = {int(float(r[0])): r for r in rows if r and str(r[0]).strip().replace(".0", "").isdigit()}
     for lv in edited["levels"]:
         row = by_step.get(lv["step"])
         if row is None:
             continue
-        clue = str(row[1] or "").strip()
-        hints = [str(h or "").strip() for h in row[2:5]]
+        clue = str(_lv(row, "線索")).strip()
+        hints = [str(_lv(row, f"提示 {k}")).strip() for k in (1, 2, 3)]
         hints = [h for h in hints if h]
         if clue and clue != lv["clue"]:
             changes.append({"step": lv["step"], "field": "clue", "before": lv["clue"], "after": clue})
@@ -303,9 +314,8 @@ def apply_text_edits(game: dict[str, Any], rows: list[list[Any]]) -> tuple[dict[
 
 
 def feedback_from_rows(rows: list[list[Any]]) -> dict[int, str]:
-    return {int(r[0]): str(r[7]).strip() for r in rows
-            if r and len(r) > 7 and str(r[0]).strip().isdigit() and r[7] is not None and str(r[7]).strip()
-            and str(r[7]).strip().lower() != "nan"}
+    return {int(float(r[0])): str(_lv(r, "主持人意見")).strip() for r in rows
+            if r and str(r[0]).strip().replace(".0", "").isdigit() and str(_lv(r, "主持人意見")).strip()}
 
 
 def log_review(log_dir: str | Path, scene_id: str, event: dict[str, Any]) -> Path:

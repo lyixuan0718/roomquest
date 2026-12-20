@@ -334,9 +334,12 @@ def test_host_text_edits_and_feedback_rows(tmp_path):
 
     game = json.loads((ROOT / "data/scenes/classroom-b0203/game.json").read_text(encoding="utf-8"))
     rows = game_to_rows(game, GOLD)
-    assert rows[0][6].startswith("粉紅色公告")
-    rows[0][1] = "新的線索"
-    rows[2][7] = "提示 2 太直接"
+    from roomquest.host import LEVEL_COLUMNS as C
+    assert C[1] == "主持人意見"
+    assert rows[0][C.index("物品")].startswith("粉紅色公告")
+    rows[0][C.index("線索")] = "新的線索"
+    rows[2][C.index("主持人意見")] = "提示 2 太直接"
+    rows[1][C.index("主持人意見")] = float("nan")       # Gradio 空白格可能是 NaN
     edited, changes = apply_text_edits(game, rows)
     assert edited["levels"][0]["clue"] == "新的線索" and changes[0]["field"] == "clue"
     assert edited["levels"][0]["answer"] == game["levels"][0]["answer"]

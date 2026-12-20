@@ -68,6 +68,12 @@ def _rows(value: Any) -> list[list[Any]]:
     return list(value)
 
 
+def _warn(message: str, outputs: int):
+    """提示問題但不動其他元件：用 gr.Error 會讓輸出元件變成錯誤狀態，表格就看不到了。最後一個輸出是狀態文字。"""
+    gr.Warning(message)
+    return tuple([gr.update()] * (outputs - 1) + [f"⚠ {message}"])
+
+
 def _scene_choices(scenes_root: Path) -> list[str]:
     return sorted(p.parent.name for p in Path(scenes_root).glob("*/scene.json"))
 
@@ -146,12 +152,15 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
         gen_status = gr.Markdown()
 
         gr.Markdown("## 5. 主持人審題\n\n"
-                    "表格含答案，只給主持人看。不滿意的地方有三種處理方式：\n"
+                    "表格含答案，只給主持人看。**雙擊格子就能輸入**，打完按 Enter。不滿意的地方有三種處理方式：\n"
                     "- **直接改字**：改線索或提示的文字，按「儲存我改的文字」，會重新驗證。\n"
                     "- **請 AI 重寫**：在「主持人意見」寫下哪裡不對（例如「通風口是方的，不是圓的」），按「依意見重寫線索」。物品和答案不變。\n"
                     "- **換題**：物品或答案本身不好（例如名稱已經說出數量），寫下意見後按「依意見換題」。\n\n"
                     "只有你寫了意見的關卡會被修改，其他關卡保持原樣。每次修改都會記錄下來。")
+        game_pick = gr.Dropdown(label="或載入這個場景之前出過的題（關掉頁面、出錯後可以從這裡接著審）",
+                                choices=[], value=None, interactive=True)
         levels = gr.Dataframe(headers=LEVEL_COLUMNS, datatype=["number", "str", "str", "str", "str", "str", "str", "str"],
+                              column_widths=["5%", "17%", "22%", "13%", "13%", "13%", "6%", "11%"],
                               interactive=True, wrap=True, label="關卡內容")
         with gr.Row():
             save_text_btn = gr.Button("儲存我改的文字")
@@ -189,11 +198,11 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
         def on_parse(photos, sid, ttl, ctx, caption_rows):
             sid = (sid or "").strip()
             if not sid:
-                raise gr.Error("請先在第 1 步填「場景 id」（必填），例如 lounge-12f。")
+                return _warn("請先在第 1 步填「場景 id」（必填），例如 lounge-12f。", 3)
             if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", sid):
-                raise gr.Error("場景 id 只能用小寫英文、數字與連字號，例如 lounge-12f。")
+                return _warn("場景 id 只能用小寫英文、數字與連字號，例如 lounge-12f。", 3)
             if not photos:
-                raise gr.Error("請先在第 1 步上傳照片，或用鏡頭拍照。")
+                return _warn("請先在第 1 步上傳照片，或用鏡頭拍照。", 3)
             gr.Info(f"開始解析 {len(photos)} 張照片；免費額度有限流，每 3 張大約要 1 分鐘，請稍候。")
             cap = {str(r[0]): str(r[1] or "") for r in _rows(caption_rows) if r and r[0]}
             try:
@@ -256,37 +265,55 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
                                   _report_md(report), "請在現場（或用照片）確認每一關只會指到一個物品，再核准。"])
             return game_to_rows(game, scene), text
 
-        def on_existing(choice):
-            return str(Path(scenes_root) / choice / "scene.json") if choice else ""
+        def _games_of(scene_path):
+            folder = Path(scene_path).parent / "generated" if scene_path else None
+            return sorted((p.name for p in folder.glob("*.json")), reverse=True) if folder and folder.exists() else []
 
-        existing.change(on_existing, existing, scene_path_state)
+        def on_existing(choice):
+            path = str(Path(scenes_root) / choice / "scene.json") if choice else ""
+            return path, gr.update(choices=_games_of(path), value=None)
+
+        existing.change(on_existing, existing, [scene_path_state, game_pick])
+
+        def on_pick(name, scene_path):
+            if not name or not scene_path:
+                return gr.update(), gr.update(), gr.update()
+            game_path = Path(scene_path).parent / "generated" / name
+            game, scene = _load(game_path), _load(scene_path)
+            report = verify(scene, game, remote=bool(game.get("generated_by", {}).get("remote_ready")))
+            rows, text = _show(game_path, report, f"已載入（目前狀態：{game.get('approval', '未標示')}）。")
+            return str(game_path), rows, text
+
+        game_pick.change(on_pick, [game_pick, scene_path_state], [game_path_state, levels, review_status])
 
         def on_generate(scene_path, thm, stl, rmt):
             if not scene_path:
-                raise gr.Error("請先儲存場景（第 3 步），或在上方選一個已經存好的場景。")
+                return _warn("請先儲存場景（第 3 步），或在上方選一個已經存好的場景。", 4)
             scene_dir = Path(scene_path).parent
             scene = _load(scene_path)
             if len(build_candidates(scene, remote=rmt)) < 3:
-                raise gr.Error("可出題的物品少於 3 個：請確認更多物品，並替它們填上可讀數值與說明，或數量大於 1。")
+                return _warn("可出題的物品少於 3 個：請確認更多物品，並替它們填上可讀數值與說明，或數量大於 1。", 4)
             try:
                 result = run_once(scene, text_llm_factory(), "pipeline", 3, thm or None, text_model, remote=rmt,
                                   style=stl or "riddle")
             except PlannerError as exc:
-                raise gr.Error(str(exc))
+                return _warn(str(exc), 4)
             game_path, trace = save_outputs(result, scene_dir, log_root / "generations")
             if game_path is None:
-                return "", [], f"✗ 沒有產生遊戲：{result.error}（紀錄 `{trace}`）"
+                return gr.update(), gr.update(), gr.update(), f"✗ 沒有產生遊戲：{result.error}（紀錄 `{trace}`）"
             rows, text = _show(game_path, result.report, "AI 出題完成。")
-            return str(game_path), rows, text + f"\n\n生成紀錄：`{trace}`"
+            return (str(game_path), rows, gr.update(choices=_games_of(scene_path), value=None),
+                    text + f"\n\n生成紀錄：`{trace}`\n\n往下到第 5 步審題。")
 
-        gen_btn.click(on_generate, [scene_path_state, theme, style, remote], [game_path_state, levels, gen_status])
+        gen_btn.click(on_generate, [scene_path_state, theme, style, remote],
+                      [game_path_state, levels, game_pick, gen_status])
 
         def on_save_text(game_path, rows):
             if not game_path:
-                raise gr.Error("請先按「AI 出題」。")
+                return _warn("請先按「AI 出題」，或從上方選單載入之前出過的題。", 3)
             game, changes = apply_text_edits(_load(game_path), _rows(rows))
             if not changes:
-                return game_path, gr.update(), "沒有偵測到文字修改。"
+                return _warn("沒有偵測到文字修改：雙擊線索或提示的格子修改，按 Enter 後再按這個按鈕。", 3)
             scene = _load(_scene_of(game_path))
             report = verify(scene, game, remote=bool(game.get("generated_by", {}).get("remote_ready")))
             game["approval"] = "待主持人核准"
@@ -300,38 +327,40 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
 
         def _revise(game_path, rows, what):
             if not game_path:
-                raise gr.Error("請先按「AI 出題」。")
+                return _warn("請先按「AI 出題」，或從上方選單載入之前出過的題。", 4)
             feedback = feedback_from_rows(_rows(rows))
             if not feedback:
-                raise gr.Error("請先在「主持人意見」欄寫下哪一關哪裡不對。")
+                return _warn("請先在表格第 2 欄「主持人意見」寫下哪一關哪裡不對（雙擊格子輸入，按 Enter），再按這個按鈕。", 4)
             game, scene = _load(game_path), _load(_scene_of(game_path))
             try:
                 result = revise_game(scene, game, text_llm_factory(), feedback, what=what, model_name=text_model)
             except (PlannerError, ValueError) as exc:
-                raise gr.Error(str(exc))
+                return _warn(str(exc), 4)
             new_path, trace = save_outputs(result, _scene_of(game_path).parent, log_root / "generations")
             log_review(log_root / "reviews", scene["scene_id"], {
                 "action": f"ai_{what}", "game_id": game["game_id"], "new_game_id": (result.game or {}).get("game_id"),
                 "feedback": {str(k): v for k, v in feedback.items()}, "passed": result.passed,
                 "errors": [i.code for i in result.report.errors] if result.report else [], "error": result.error})
             if new_path is None:
-                return game_path, gr.update(), f"✗ 修改失敗：{result.error}（紀錄 `{trace}`）"
+                return game_path, gr.update(), gr.update(), f"✗ 修改失敗，表格保持原樣：{result.error}（紀錄 `{trace}`）"
             label = "依意見重寫了" if what == "write" else "依意見換掉了"
             rows2, text = _show(new_path, result.report, f"{label}第 {sorted(feedback)} 關（舊版保留在同一個資料夾）。")
-            return str(new_path), rows2, text
+            picks = gr.update(choices=sorted((p.name for p in Path(new_path).parent.glob("*.json")), reverse=True),
+                              value=None)
+            return str(new_path), rows2, picks, text
 
         rewrite_btn.click(lambda g, r: _revise(g, r, "write"), [game_path_state, levels],
-                          [game_path_state, levels, review_status])
+                          [game_path_state, levels, game_pick, review_status])
         replan_btn.click(lambda g, r: _revise(g, r, "plan"), [game_path_state, levels],
-                         [game_path_state, levels, review_status])
+                         [game_path_state, levels, game_pick, review_status])
 
         def on_approve(game_path, name, rows):
             if not game_path:
-                raise gr.Error("請先按「AI 出題」。")
+                return _warn("請先按「AI 出題」，或從上方選單載入之前出過的題。", 1)[0]
             if not (name or "").strip():
-                raise gr.Error("請填主持人姓名。")
+                return _warn("請填主持人姓名。", 1)[0]
             if apply_text_edits(_load(game_path), _rows(rows))[1]:
-                raise gr.Error("表格裡有還沒儲存的文字修改：請先按「儲存我改的文字」。")
+                return _warn("表格裡有還沒儲存的文字修改：請先按「儲存我改的文字」。", 1)[0]
             try:
                 game = approve(game_path, name.strip())
             except ValueError as exc:
@@ -347,10 +376,10 @@ def build_host_app(scenes_root: str | Path = "data/scenes", log_root: str | Path
 
         def on_reject(game_path, name, rows):
             if not game_path:
-                raise gr.Error("請先按「AI 出題」。")
+                return _warn("請先按「AI 出題」，或從上方選單載入之前出過的題。", 1)[0]
             feedback = feedback_from_rows(_rows(rows))
             if not feedback:
-                raise gr.Error("請在「主持人意見」欄寫下不核准的原因。")
+                return _warn("請在表格第 2 欄「主持人意見」寫下不核准的原因（雙擊格子輸入，按 Enter）。", 1)[0]
             game = _load(game_path)
             game["approval"] = "主持人退回"
             game["review_feedback"] = {str(k): v for k, v in feedback.items()}
